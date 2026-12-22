@@ -1,0 +1,24 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "site": "node scripts/build-site.js",
+    "site:all": "node scripts/build-site-all.js",
+    "site:test": "node --test tests/site/*.test.js",
+    "test:coverage": "mkdir -p coverage && node --test --experimental-test-coverage --test-coverage-include='scripts/**' --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info tests/site/*.test.js"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "monocart-coverage-reports": "^3.3.1",
+    "prettier": "^3.10.1",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0"
+  },
+  "overrides": {
+    "minimatch": "^11.0.4"
+  }
+}

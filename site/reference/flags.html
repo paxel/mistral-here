@@ -1,0 +1,114 @@
+<!-- page: title="Flags and subcommands" track="reference" order=1 summary="Every mistral_here flag, from the toolchain flags to --dry-run, and every subcommand: init, build, update, config, net, toolchains, volumes, completions, uninstall." -->
+<p class="lede">
+  mistral_here takes its own flags first; everything else is passed to <code>vibe</code>
+  unchanged (<code>-p</code>, <code>--resume</code>, <code>--model</code>, <code>-c</code>, …).
+  <code>--</code> forces the rest through; <code>--help</code> and <code>--version</code> before it
+  are mistral_here's.
+</p>
+
+<pre><code>mistral_here [mistral_here flags] [vibe arguments...]
+mistral_here [mistral_here flags] -- [vibe arguments...]
+mistral_yolo ...                                  # the same, with permission prompts skipped
+mistral_here init|build|update|config|net|toolchains|volumes|completions|uninstall</code></pre>
+
+<h2>Session flags</h2>
+<table>
+  <thead>
+    <tr><th>Flag</th><th>Meaning</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>
+        <code>--rust</code>, <code>--jvm</code>, <code>--dart</code>, <code>--flutter</code>,
+        <code>--node</code>, <code>--npm</code>, <code>--js</code>, <code>--python</code>,
+        <code>--go</code>, <code>--cpp</code>, <code>--c</code>, <code>--uv</code>,
+        <code>--android</code>, <code>--docs</code>, <code>--k8s</code>,
+        <code>--kubernetes</code>, <code>--terraform</code>, <code>--aws</code>,
+        <code>--gcloud</code>, <code>--azure</code>, <code>--az</code>, <code>--docker</code>,
+        <code>--podman</code>, <code>--twg</code>, <code>--atlassian</code>
+      </td>
+      <td>Enable a <a href="../guide/toolchains.html">toolchain</a> (aliases included); any combination.</td>
+    </tr>
+    <tr><td><code>--toolchain NAME</code>, <code>-t NAME</code></td><td>The same by name. Repeatable.</td></tr>
+    <tr><td><code>--image NAME</code></td><td>Run a local image of your own instead of the toolchain chain; it must have <code>vibe</code> in <code>PATH</code>.</td></tr>
+    <tr><td><code>--git ro|commit|full</code></td><td><a href="../guide/git-modes.html">Git mode</a>. Default <code>ro</code>.</td></tr>
+    <tr><td><code>--ssh</code>, <code>--gh</code></td><td>Forward the ssh agent; pass the host's <code>gh auth token</code> as <code>GH_TOKEN</code>. <code>full</code> git mode only.</td></tr>
+    <tr><td><code>--phone</code></td><td>Give this session a <a href="../guide/phone.html">phone line</a> to other sessions. Off by default.</td></tr>
+    <tr><td><code>--phone-channels</code></td><td>The phone line, and calls <a href="../guide/phone.html#ringing">ring</a>: starts Mistral Vibe with its dangerous <code>--dangerously-load-development-channels server:phone</code>, which shows Mistral Vibe's warning. Implies <code>--phone</code>.</td></tr>
+    <tr><td><code>--cloud none|ro|full</code></td><td><a href="../guide/cloud-modes.html">Cloud mode</a>. Default <code>none</code>.</td></tr>
+    <tr><td><code>--net full|allowlist</code></td><td><a href="../guide/network.html">Network mode</a>. Default <code>full</code>.</td></tr>
+    <tr><td><code>--net-allow HOST</code></td><td>One more allowed host under <code>allowlist</code>. Repeatable.</td></tr>
+    <tr><td><code>--net-log</code>, <code>--no-net-log</code></td><td>Record, or do not record, this session's traffic. Off by default.</td></tr>
+    <tr><td><code>--secrets env|proxy</code></td><td>Tokens in the environment, or in a <a href="../guide/secrets.html">sidecar</a>. Default <code>env</code>.</td></tr>
+    <tr><td><code>--runtime runc|kata</code></td><td>Run in a <a href="../guide/kata.html">Kata microVM</a>. Default <code>runc</code>.</td></tr>
+    <tr><td><code>--mcp NAME</code></td><td>Grant an <a href="../guide/mcp.html">MCP server</a>. Repeatable.</td></tr>
+    <tr><td><code>--mount PATH</code>, <code>--mount-rw PATH</code></td><td>Extra bind mount, read-only or read-write. <code>PATH</code> or <code>host:container</code>. Repeatable.</td></tr>
+    <tr><td><code>--env KEY=VALUE</code>, <code>--env KEY</code></td><td>A literal value, or <code>KEY</code> passed through from the host. Repeatable.</td></tr>
+    <tr><td><code>--ca PATH</code></td><td>A company CA (PEM) trusted by every client; see <a href="../guide/company-network.html">Company CA, proxy, registry</a>.</td></tr>
+    <tr><td><code>--memory 8g</code>, <code>--cpus 4</code></td><td>Resource limits. Memory defaults to <code>8g</code>; <code>--memory none</code> removes it. No CPU limit by default.</td></tr>
+    <tr><td><code>--docker-arg ARG</code></td><td>A raw <code>docker run</code> argument. Repeatable.</td></tr>
+    <tr><td><code>--rebuild</code>, <code>--no-build</code></td><td>Rebuild the image chain now; fail instead of building.</td></tr>
+    <tr><td><code>--save</code>, <code>--save-global</code></td><td>Write the given flags into the project or the global configuration.</td></tr>
+    <tr><td><code>--i-know</code></td><td>Required for <code>mistral_yolo</code> together with <code>full</code> git or cloud mode.</td></tr>
+    <tr><td><code>--yolo</code></td><td>What <code>mistral_yolo</code> does: skip Mistral's permission prompts.</td></tr>
+    <tr><td><code>--dry-run</code></td><td>Print the <code>docker run</code> command instead of running it.</td></tr>
+  </tbody>
+</table>
+
+<h2>Subcommands</h2>
+
+<h3><code>init</code></h3>
+<p>
+  Creates the configuration, gets a Mistral token, seeds the container home and installs fish
+  completions. Options: <code>--token TOKEN</code>, <code>--token-stdin</code>,
+  <code>--no-token</code>, <code>--seed LIST</code> (default
+  <code>config.toml,skills,agents,prompts,config.d</code>), <code>--reseed</code>,
+  <code>--no-shell</code>, <code>-y</code>.
+</p>
+
+<h3><code>build</code></h3>
+<p>
+  Builds the image chain for the current project without starting a session:
+  <code>--toolchain NAME</code> (repeatable), <code>--image NAME</code>, <code>--rebuild</code>.
+</p>
+
+<h3><code>update</code></h3>
+<p>
+  Fetches the newest Mistral Vibe, accepts it and rebuilds the Mistral layer; toolchain flags pick the
+  image. <code>--base</code> also refreshes the base image's packages. See
+  <a href="../start/updating.html">Updating</a>.
+</p>
+
+<h3><code>config</code></h3>
+<pre><code>mistral_here config show                       # effective values and where each layer lives
+mistral_here config set KEY VALUE [--global]   # dotted keys for tables: caches.isolated
+mistral_here config path                       # the files</code></pre>
+
+<h3><code>net</code></h3>
+<pre><code>mistral_here net last [--all]
+mistral_here net show SESSION [--all]
+mistral_here net top [--days 30] [--project] [--limit 30]
+mistral_here net grep HOST
+mistral_here net shark [SESSION]
+mistral_here net list [--limit 20]
+mistral_here net prune [--days N]</code></pre>
+<p>See <a href="../guide/network.html#recording">Recording</a>.</p>
+
+<h3><code>toolchains</code></h3>
+<p>Lists the shipped toolchains in layer order.</p>
+
+<h3><code>volumes</code></h3>
+<p>
+  Lists the container volumes of the docker toolchain; <code>--rm</code> removes this project's,
+  <code>--rm --all</code> every project's.
+</p>
+
+<h3><code>completions</code></h3>
+<pre><code>mistral_here completions fish|bash|zsh [--bin mistral_here|mistral_yolo]</code></pre>
+<p>Prints shell completions; <code>init</code> installs the fish ones.</p>
+
+<h3><code>uninstall</code></h3>
+<p>
+  Removes this user's images and the container volumes; <code>--purge</code> also deletes
+  <code>~/.config/mistral_here</code>; <code>-y</code> skips the question. See <a href="../start/uninstall.html">Uninstall</a>.
+</p>

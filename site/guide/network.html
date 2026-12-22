@@ -1,0 +1,74 @@
+<!-- page: title="Network" track="guide" order=4 summary="The allowlist network mode restricts egress to the hosts the toolchains and your configuration allow, with a packet filter and no interception; recording captures each session's traffic and net last, top, grep and shark read it back." -->
+<p class="lede">
+  Two separate things: the <a href="../start/glossary.html#network-mode">network mode</a> restricts
+  where a session can connect, and <a href="../start/glossary.html#network-recording">recording</a>
+  tells you afterwards where it did.
+</p>
+
+<h2>The allowlist</h2>
+<pre><code>mistral_here --rust --net allowlist                      # crates.io and the API, nothing else
+mistral_here --net allowlist --net-allow example.com     # plus one host
+mistral_here config set net_mode allowlist               # for this project</code></pre>
+<pre><code>net_mode = "allowlist"
+net_allow = ["internal.registry.example.com"]</code></pre>
+<p>
+  Each toolchain brings the hosts its package manager needs, so <code>--rust --net
+  allowlist</code> fetches crates without any configuration. A project's list is built
+  empirically: run once with <code>--net full</code> and recording on, read <code>mistral_here net
+  top</code>, and allow what you accept.
+</p>
+
+<h3>How it works</h3>
+<p>
+  <code>dnsmasq</code> becomes the container's resolver and puts every address it answers for an
+  allowed name, subdomains included, into an ipset. A packet filter accepts destinations in that
+  set and rejects the rest at once with <code>icmp-admin-prohibited</code>. Nothing is intercepted
+  and no certificate is injected, so TLS stays end to end, and unlike a proxy this also restricts
+  clients that ignore <code>http_proxy</code> (Maven and Gradle among them). The root phase needs
+  <code>NET_ADMIN</code> to install the rules; the sandbox user holds no capabilities.
+</p>
+
+<h3>Consequences</h3>
+<ul>
+  <li>Mistral's <code>WebFetch</code> fails for hosts that are not allowed; there is deliberately no bypass.</li>
+  <li><code>vibe plugin install</code> needs <code>github.com</code> on the list.</li>
+</ul>
+
+<h2 id="recording">Recording</h2>
+<p>
+  Recording is off by default. With <code>net_capture = true</code> or <code>--net-log</code> (and
+  no host networking), a session leaves
+  <code>~/.config/mistral_here/logs/net/&lt;session&gt;.pcap</code> and a
+  <code>.session.json</code>; the <code>.summary.json</code> beside them is written later. A <code>tcpdump</code> owned by a separate user writes it; the
+  sandbox user cannot stop it, and only this session's output directory is mounted.
+</p>
+<p>
+  The summary is built from the capture the first time a command needs it (tshark in the image, no
+  network), so ending even a weeks-long session stays fast. Captures keep 512 bytes per packet,
+  enough for DNS, TLS SNI and HTTP headers while byte counts stay exact, and are pruned after
+  <code>net_retention_days</code> (90).
+</p>
+<pre><code>mistral_here net last [--all]         # hosts of the most recent session
+mistral_here net show &lt;session&gt; [--all]
+mistral_here net top --days 30 [--project]
+mistral_here net grep github.com
+mistral_here net shark [&lt;session&gt;]    # termshark on the capture, inside the image
+mistral_here net list
+mistral_here net prune --days 7</code></pre>
+<p>
+  TLS payloads are not decrypted: you see host names (SNI and DNS), endpoints, connection counts
+  and bytes. A host is one row however many addresses it was reached on, the busiest 20 first;
+  <code>--all</code> shows every host and lists plain HTTP requests with method and URL.
+</p>
+<pre><code>$ mistral_here net last
+session  20260919-095014-8865  (2026-09-19 09:50 UTC)
+project  /home/you/src/foo
+image    mistral_here:base-u1000-vibe   git ro
+traffic  516 packets, 624.2 KB up / 189.9 KB down, 5 dns queries
+┌───────────────────┬───────────────────┬───────┬──────────┬──────────┐
+│ host              ┆ endpoint          ┆ conns ┆ up       ┆ down     │
+╞═══════════════════╪═══════════════════╪═══════╪══════════╪══════════╡
+│ api.mistral.ai ┆ 160.79.104.10:443 ┆ 7     ┆ 624.2 KB ┆ 189.9 KB │
+└───────────────────┴───────────────────┴───────┴──────────┴──────────┘
+pcap     /home/you/.config/mistral_here/logs/net/20260919-095014-8865.pcap</code></pre>
+<p>A recorded session prints one line at exit, with the path of its capture.</p>

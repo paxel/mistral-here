@@ -1,0 +1,89 @@
+<!-- page: title="Company CA, proxy, registry" track="guide" order=5 summary="Behind a company proxy one line, [tls] ca, makes every client in the container and every image build trust the company CA; proxy variables, a JVM trust store, private registries and the allowlist." -->
+<p class="lede">
+  Inside a company network TLS is often terminated by a proxy that presents a certificate from the
+  company's own CA, and every client fails with "unknown issuer" until it trusts that CA. One
+  configuration line fixes it for all of them.
+</p>
+
+<h2>Trust the company CA</h2>
+<p>
+  Export the CA as PEM and point the configuration at it. When the company has a root and an
+  issuing CA, or two roots, put them in one file; every certificate in it is trusted.
+</p>
+<pre><code>cat root-ca.pem issuing-ca.pem &gt; ~/company/ca.pem</code></pre>
+<pre><code># ~/.config/mistral_here/config.toml
+[tls]
+ca = "~/company/ca.pem"</code></pre>
+<p>Or for one run: <code>mistral_here --ca ~/company/ca.pem</code>.</p>
+<p>
+  At session start the PEM is added to the system bundle, and the clients that keep their own root
+  store are pointed at it:
+</p>
+<table>
+  <thead>
+    <tr><th>Client</th><th>How it learns about the CA</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>curl</code>, <code>git</code>, <code>cargo</code>, Go, Dart, <code>podman</code></td><td>The system bundle, nothing extra</td></tr>
+    <tr><td>Node, Mistral Vibe itself</td><td><code>NODE_EXTRA_CA_CERTS</code></td></tr>
+    <tr><td><code>pip</code>, <code>requests</code>, <code>az</code></td><td><code>REQUESTS_CA_BUNDLE</code>, <code>PIP_CERT</code></td></tr>
+    <tr><td><code>uv</code></td><td><code>UV_NATIVE_TLS</code></td></tr>
+    <tr><td><code>aws</code></td><td><code>AWS_CA_BUNDLE</code></td></tr>
+    <tr><td><code>gcloud</code></td><td><code>CLOUDSDK_CORE_CUSTOM_CA_CERTS_FILE</code></td></tr>
+    <tr><td>JDK (Maven, Gradle, kotlinc)</td><td><code>keytool</code> import into the image's <code>cacerts</code></td></tr>
+  </tbody>
+</table>
+<p>
+  The image builds get the CA too: it is baked into the base layer's bundle, so the downloads of
+  every layer above it verify on that network. The first build after setting, changing or removing
+  the CA rebuilds the whole chain. Nothing is intercepted and no certificate is generated: the CA
+  is yours, for your network.
+</p>
+
+<h2>A JVM trust store with more in it</h2>
+<p>
+  When the company hands out a ready-made JKS or PKCS12 with client certificates or several CAs,
+  mount it and name it, instead of or in addition to <code>ca</code>:
+</p>
+<pre><code>[[mounts]]
+path = "~/company/certs"
+mode = "ro"
+
+[tls]
+ca = "~/company/ca.pem"
+truststore = "~/company/certs/cacerts"</code></pre>
+<p>
+  <code>truststore</code> is wired into <code>JAVA_TOOL_OPTIONS</code>; when both are set it wins
+  for the JVM, and <code>ca</code> still serves every other client.
+</p>
+
+<h2>Proxy variables</h2>
+<p>Host environment variables reach the container only when named:</p>
+<pre><code>env = ["http_proxy", "https_proxy", "no_proxy"]</code></pre>
+<p>
+  Clients that honour the variables (<code>curl</code>, <code>pip</code>, <code>npm</code>, Node)
+  go through the proxy; Maven and Gradle read their own settings files, which live in the mounted
+  <code>~/.m2</code> and <code>~/.gradle</code> caches.
+</p>
+
+<h2>Private registries</h2>
+<p>
+  The toolchain caches are mounted from the host, so a <code>~/.m2/settings.xml</code> or
+  <code>~/.npmrc</code> that points at the company mirror works inside without changes. To keep a
+  file with credentials out of the container:
+</p>
+<pre><code>[caches]
+m2_exclude = ["settings.xml"]</code></pre>
+<p>
+  Under <code>--net allowlist</code> the registry host has to be allowed; the toolchains only allow
+  their public defaults:
+</p>
+<pre><code>net_mode = "allowlist"
+net_allow = ["nexus.example.com", "registry.example.com"]</code></pre>
+
+<h2>Check that it works</h2>
+<pre><code>mistral_here --jvm --ca ~/company/ca.pem -p "run curl -sI https://nexus.example.com and report the status line"</code></pre>
+<p>
+  A <code>200</code> or <code>401</code> means TLS is fine; <code>SSL certificate problem</code>
+  means the PEM is not the CA that signs the proxy's certificate.
+</p>

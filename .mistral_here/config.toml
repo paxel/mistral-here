@@ -1,0 +1,22 @@
+toolchains = [
+    "node",
+    "jvm",
+    "android",
+    "rust",
+    "dart",
+    "k8s",
+    "docker",
+]
+git_mode = "full"
+cloud_mode = "full"
+ssh = true
+gh = true
+
+[[mounts]]
+path = "/home/axel/development/"
+mode = "rw"
+target = "/all_dev"
+
+[caches]
+
+[tls]

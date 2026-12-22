@@ -1,0 +1,37 @@
+<!-- page: title="Kata microVM runtime" track="guide" order=8 summary="--runtime kata runs the session in a Kata Containers microVM with its own guest kernel, on native Linux with /dev/kvm; it refuses to start rather than fall back to runc." -->
+<p class="lede">
+  By default a session is a container on the host kernel, fenced by capabilities, seccomp and
+  namespaces. <code>--runtime kata</code> runs it in a Kata Containers microVM instead: the session
+  gets its own guest kernel, and a kernel bug no longer reaches the host.
+</p>
+
+<pre><code>mistral_here --runtime kata                 # this run
+mistral_here config set runtime kata        # this project</code></pre>
+<pre><code>runtime = "kata"</code></pre>
+
+<h2>What it needs</h2>
+<ul>
+  <li>Native Linux. mistral_here refuses <code>kata</code> on WSL and macOS.</li>
+  <li><code>/dev/kvm</code>.</li>
+  <li>
+    Kata Containers: either <code>containerd-shim-kata-v2</code> on <code>PATH</code> (used as
+    <code>--runtime io.containerd.kata.v2</code>, no daemon change), or a runtime registered under
+    <code>"runtimes"</code> in <code>/etc/docker/daemon.json</code> whose name contains
+    <code>kata</code>.
+  </li>
+</ul>
+<p>
+  When any of that is missing, mistral_here does not start and says what is missing. It never falls
+  back to runc.
+</p>
+
+<h2>What changes</h2>
+<ul>
+  <li>
+    The seccomp profile is passed on as with runc. Whether Kata applies it inside the guest depends
+    on its own configuration (<code>disable_guest_seccomp</code>); the barrier is the VM, guest
+    seccomp is extra.
+  </li>
+  <li>Bind mounts cross into the VM over virtiofs, so file I/O is slower than with runc.</li>
+  <li>Every session boots a VM.</li>
+</ul>

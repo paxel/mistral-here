@@ -1,0 +1,117 @@
+<!-- page: title="Containers in the sandbox" track="guide" order=7 summary="--docker runs rootless podman inside the sandbox with a Docker API socket, so docker build, docker run, compose and testcontainers work; what is relaxed for it, where images live, and what differs from a workstation." -->
+<p class="lede">
+  <code>--docker</code> puts rootless podman in the image and starts its Docker API socket when the
+  session starts, so <code>docker build</code>, <code>docker run</code>, <code>docker
+  compose</code> and testcontainers work as on a workstation, without reaching anything on the
+  host.
+</p>
+
+<pre><code>cd ~/src/orders-service
+mistral_here --jvm --docker</code></pre>
+<p>
+  The same works for every test stack: <code>--node --docker</code>, <code>--python
+  --docker</code> for testcontainers-python, <code>--go --docker</code>. To make it the project's
+  default:
+</p>
+<pre><code># .mistral_here/config.toml
+toolchains = ["jvm", "docker"]</code></pre>
+
+<h2>What is set up</h2>
+<ul>
+  <li><code>DOCKER_HOST</code> points at the socket; <code>docker compose</code> runs as <code>podman compose</code>.</li>
+  <li>
+    <code>TESTCONTAINERS_RYUK_DISABLED=true</code>, as testcontainers documents for rootless podman.
+    Containers are still removed when the test process exits.
+  </li>
+  <li>
+    <code>TESTCONTAINERS_HOST_OVERRIDE=localhost</code>: the sandbox has <code>/.dockerenv</code>, so
+    testcontainers would otherwise take the default gateway as its containers' host, while their
+    ports are published inside the sandbox.
+  </li>
+</ul>
+
+<h2>What stays out of reach</h2>
+<p>
+  Nothing reaches a host docker daemon. The nested containers run as the sandbox user inside a user
+  namespace and share the sandbox's egress allowlist, network capture, pids and memory limits; an
+  escape from one of them lands in the sandbox, not on the host. <code>--privileged</code> exists
+  but grants nothing beyond the user namespace, host paths and host images are out of reach, and
+  the host socket is never mounted, since that would be root on the host.
+</p>
+
+<h2>What is relaxed while it is on</h2>
+<p>All of it is stated in the system prompt. Capabilities, the pids limit and the restriction axes are unchanged.</p>
+<ul>
+  <li>
+    <code>no-new-privileges</code> is dropped: mapping the uids of a multi-user image
+    (<code>postgres</code> switching to its own user) goes through <code>newuidmap</code> and
+    <code>newgidmap</code>, which gain <code>CAP_SETUID</code> and <code>CAP_SETGID</code> on exec
+    through file capabilities. The layer strips the setuid bit from every file in the image and
+    fails to build if one is left.
+  </li>
+  <li>
+    Docker's default seccomp profile is replaced by the same profile plus the namespace and mount
+    syscalls rootless podman needs (<code>unshare</code>, <code>mount</code>,
+    <code>pivot_root</code>, <code>setns</code> and a few more), still without
+    <code>CAP_SYS_ADMIN</code>.
+  </li>
+  <li>
+    Docker's default AppArmor profile is not applied (<code>apparmor=unconfined</code>): it denies
+    every <code>mount</code>, and nested containers are mounts.
+  </li>
+  <li>
+    Docker's <code>/proc</code> masks go too (<code>systempaths=unconfined</code>): the kernel lets
+    a nested container mount its own <code>/proc</code> only when the sandbox's is not overmounted.
+  </li>
+  <li><code>/dev/net/tun</code> is passed through for the nested containers' network.</li>
+</ul>
+
+<h2>Where images live</h2>
+<p>
+  Images and layers live in a named docker volume per project
+  (<code>mistral_here-containers-&lt;sha8&gt;</code>), so pulls happen once per project and work the
+  same on Linux and Docker Desktop.
+</p>
+<pre><code>mistral_here volumes              # the volumes that exist
+mistral_here volumes --rm         # this project's
+mistral_here volumes --rm --all   # every project's</code></pre>
+<p><code>mistral_here uninstall</code> removes them with the images.</p>
+
+<h2>Limits the nested containers share</h2>
+<table>
+  <thead>
+    <tr><th>Limit</th><th>Effect</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>--memory</code></td><td>Bounds the sandbox and every nested container together; Kafka and three databases fit in 8g.</td></tr>
+    <tr><td>pids (4096)</td><td>The total of all processes inside, nested containers included.</td></tr>
+    <tr><td><code>--net allowlist</code></td><td>Pulls reach Docker Hub, <code>ghcr.io</code> and <code>quay.io</code>; a company registry goes into <code>net_allow</code> and its CA into <code>[tls] ca</code>.</td></tr>
+    <tr><td>Recording</td><td>The nested containers' traffic shows up in <code>mistral_here net last</code> like everything else.</td></tr>
+  </tbody>
+</table>
+
+<h2>What differs from a workstation</h2>
+<ul>
+  <li>
+    <strong>Ryuk is off.</strong> A test JVM killed with <code>kill -9</code> leaves its containers
+    running until the session ends; <code>docker ps</code> and <code>docker rm</code> clean up
+    earlier.
+  </li>
+  <li>
+    <strong>One session per project volume.</strong> podman locks the storage; a second session of
+    the same project fails at its first <code>docker</code> call.
+  </li>
+  <li><strong>No host images.</strong> Every image is pulled once into the project volume.</li>
+  <li>
+    <strong>No host paths.</strong> A test that bind-mounts a directory into its container has to
+    use a path inside the sandbox: the project and the mounts you added.
+  </li>
+  <li>
+    <strong>Kernel 5.11 or newer</strong> on the host, or in the Docker Desktop VM, for overlay
+    storage in a user namespace. The session refuses to start otherwise.
+  </li>
+</ul>
+
+<h2>Check that it works</h2>
+<pre><code>mistral_here --docker -p "run docker run --rm alpine echo ok and report the output"</code></pre>
+<p>A session that prints <code>ok</code> has the socket, the storage and the nested network in place.</p>

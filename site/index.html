@@ -1,0 +1,90 @@
+<!-- page: title="mistral_here" summary="Run Mistral Vibe inside a project-scoped Docker sandbox: git modes the kernel enforces, explicit mounts and environment, restricted egress, and a recording of what each session talked to." -->
+<p class="lede">
+  mistral_here runs <a href="https://docs.mistral.com/en/docs/vibe-code">Mistral Vibe</a> inside
+  a Docker container that sees the current project and nothing else of your machine. What Mistral
+  may do with git, with your cloud accounts and with the network is decided by you, before the
+  session starts, and enforced from outside the container.
+</p>
+
+<pre><code>cd ~/projects/foo
+mistral_here                      # interactive Mistral Vibe, sandboxed
+mistral_here -p "explain main.rs" # anything not a mistral_here flag goes to vibe
+mistral_yolo                      # --dangerously-skip-permissions, still sandboxed</code></pre>
+
+<p>
+  It was inspired by Gordon Beeming's
+  <a href="https://github.com/GordonBeeming/copilot_here">copilot_here</a>, which does the same for
+  GitHub Copilot CLI.
+</p>
+
+<h2>What you get</h2>
+<ul>
+  <li>
+    <strong>Only the project is visible.</strong> The container mounts the current directory and
+    the caches of the toolchains you enable. Anything else needs a <code>--mount</code>.
+  </li>
+  <li>
+    <strong>Git is enforced, not requested.</strong> In the default
+    <a href="guide/git-modes.html">git mode</a> every <code>.git</code> directory is mounted
+    read-only by the kernel. You review the diff and commit on the host.
+  </li>
+  <li>
+    <strong>Restriction axes you choose:</strong> <a href="guide/git-modes.html">git</a>,
+    <a href="guide/cloud-modes.html">cloud</a>, <a href="guide/network.html">network</a> and
+    <a href="guide/secrets.html">secrets</a>. Each is written where the sandbox user cannot change
+    it, and each is stated to Mistral.
+  </li>
+  <li>
+    <strong>Toolchains as layers.</strong> <code>--rust</code>, <code>--jvm</code>,
+    <code>--node</code>, <code>--k8s</code> and a dozen more, in any combination, each one image
+    layer with its caches, its language server and its hosts. See
+    <a href="guide/toolchains.html">Toolchains and images</a>.
+  </li>
+  <li>
+    <strong>A record of the network.</strong> With recording on, every session leaves a capture,
+    and <code>mistral_here net last</code> tells you which hosts it talked to.
+  </li>
+  <li>
+    <strong>Non-root, no sudo.</strong> The container user has your uid and gid, no capabilities
+    and <code>no-new-privileges</code>.
+  </li>
+</ul>
+
+<h2>Quick start</h2>
+<pre><code>brew tap paxel/tap &amp;&amp; brew install mistral-here   # or cargo install, or install.sh
+mistral_here init                                   # token, config, container home
+cd ~/src/foo &amp;&amp; mistral_here                         # builds the base image once, then starts</code></pre>
+<p>
+  The full walk-through is <a href="start/getting-started.html">Getting started</a>; every way to
+  install it is in <a href="start/install.html">Install</a>.
+</p>
+
+<h2>The documentation</h2>
+<p>Three sections. Press <kbd>/</kbd> to search across all of them.</p>
+<p><a href="start/whats-new.html">What's new</a> sums up what changed since the previous release.</p>
+<ul class="cards">
+  <li>
+    <a class="card" href="start/index.html">
+      <p class="eyebrow">Start</p>
+      <p class="card-title">Up and running</p>
+      <p>Why, install on Linux, macOS and WSL, a first session, updating, uninstalling, the glossary.</p>
+    </a>
+  </li>
+  <li>
+    <a class="card" href="guide/index.html">
+      <p class="eyebrow">Guide</p>
+      <p class="card-title">One topic per page</p>
+      <p>
+        Toolchains, the git, cloud and network modes, company networks, MCP, containers in the
+        sandbox, Kata, the phone line and the secrets sidecar.
+      </p>
+    </a>
+  </li>
+  <li>
+    <a class="card" href="reference/index.html">
+      <p class="eyebrow">Reference</p>
+      <p class="card-title">Look it up</p>
+      <p>Every flag and subcommand, every configuration key, the paths inside, what Mistral is told.</p>
+    </a>
+  </li>
+</ul>

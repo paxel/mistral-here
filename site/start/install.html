@@ -1,0 +1,145 @@
+<!-- page: title="Install" track="start" order=2 summary="Docker and BuildKit first, then mistral_here from Homebrew, the release script or cargo; checking the provenance; what WSL2 and macOS need on top." -->
+<p class="lede">
+  mistral_here is one binary that drives the <code>docker</code> command. Install a container
+  runtime, install the binary, run <code>mistral_here init</code> once. On Windows all of it happens
+  inside a WSL2 distro.
+</p>
+
+<h2>What has to be there first</h2>
+<table>
+  <thead>
+    <tr><th>System</th><th>Container runtime</th><th>Notes</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Linux</strong></td>
+      <td><code>docker-ce</code>, or podman or nerdctl through <code>MISTRAL_HERE_DOCKER</code></td>
+      <td>
+        Your user in the <code>docker</code> group: <code>sudo usermod -aG docker $USER</code>, then
+        log out and back in.
+      </td>
+    </tr>
+    <tr>
+      <td><strong>macOS</strong></td>
+      <td>Docker Desktop, Colima or OrbStack</td>
+      <td>
+        No <code>docker</code> group; the VM runs as you. Colima:
+        <code>colima start --cpu 4 --memory 8</code>.
+      </td>
+    </tr>
+    <tr>
+      <td><strong>WSL2</strong></td>
+      <td>Docker Desktop with WSL integration for the distro, or <code>docker-ce</code> inside it</td>
+      <td>See <a href="#wsl2">WSL2</a> below; those notes are not optional.</td>
+    </tr>
+  </tbody>
+</table>
+<p>
+  Everywhere: BuildKit (the default for years; mistral_here sets <code>DOCKER_BUILDKIT=1</code>
+  itself, and the images use <code>RUN --mount=type=cache</code>), and Mistral Vibe on the <em>same</em> machine for the one-time
+  <code>vibe setup-token</code>.
+</p>
+
+<h2>Install the binary</h2>
+<pre><code># Homebrew on macOS, Linux and inside WSL (the formula is updated on every release)
+brew tap paxel/tap &amp;&amp; brew install mistral-here
+
+# prebuilt binary into ~/.local/bin (Linux x86_64/aarch64, macOS arm64/x86_64)
+curl -fsSL https://github.com/paxel/mistral-here/releases/latest/download/install.sh | sh
+
+# from source, with a Rust toolchain
+cargo install --git https://github.com/paxel/mistral-here</code></pre>
+<p>Then, once per machine:</p>
+<pre><code>mistral_here init</code></pre>
+<p>
+  <code>init</code> creates <code>~/.config/mistral_here/</code> (configuration, user Dockerfile,
+  container home), runs <code>vibe --setup</code>, seeds the container home from your host
+  <code>~/.vibe</code> (<code>config.toml</code>, <code>skills/</code>, <code>agents/</code>,
+  <code>prompts/</code>, <code>config.d/</code>), installs fish completions and offers to add
+  <code>.mistral_here/</code> to your global git ignore. The first <code>mistral_here</code> builds
+  the base image locally, which takes a few minutes.
+</p>
+
+<h2>Check a download</h2>
+<p>
+  Every release archive and <code>install.sh</code> carry signed build provenance:
+</p>
+<pre><code>gh attestation verify &lt;file&gt; --repo paxel/mistral-here \
+  --signer-workflow paxel/gates/.github/workflows/provenance.yml \
+  --source-ref refs/tags/&lt;version&gt;</code></pre>
+<p>
+  The Sigstore bundle is attached to the release as
+  <code>mistral_here-&lt;version&gt;-provenance.sigstore.json</code>, next to a CycloneDX SBOM of the
+  source, <code>mistral_here-&lt;version&gt;-source.cdx.json</code>.
+</p>
+
+<h2 id="wsl2">WSL2</h2>
+<p>
+  mistral_here has no Windows build. It runs inside a WSL2 distro, which has what it needs: a Linux
+  kernel with namespaces and cgroups, a filesystem with uid and gid, and a <code>docker</code>
+  command. WSL1 cannot run containers.
+</p>
+
+<h3>Everything inside the distro</h3>
+<p>
+  The binary, <code>~/.config/mistral_here</code>, Mistral Vibe for <code>vibe setup-token</code>
+  and the projects all live in the distro. mistral_here calls <code>docker</code>,
+  <code>git</code> and <code>id</code>, and the token has to land in the WSL home that the
+  container home is seeded from; a Windows installation of either would not see it.
+</p>
+
+<h3>Docker in the distro</h3>
+<ul>
+  <li>
+    <strong>Docker Desktop</strong>: enable integration for the distro under
+    <em>Settings, Resources, WSL integration</em>. Without it <code>docker</code> is not on
+    <code>PATH</code> there.
+  </li>
+  <li>
+    <strong>docker-ce in the distro</strong>: install it as on Debian or Ubuntu and start it with
+    <code>sudo service docker start</code>; systemd is off in WSL unless enabled in
+    <code>/etc/wsl.conf</code>.
+  </li>
+</ul>
+
+<h3>Keep the project on the Linux side</h3>
+<pre><code>~/src/foo                      good
+/mnt/c/Users/you/src/foo       no</code></pre>
+<p>
+  A path under <code>/mnt/c</code> is a Windows bind mount: slow, and without Linux uid and gid.
+  mistral_here bakes your uid and gid into the image and the entrypoint refuses to start on a
+  mismatch, so a project on the Windows drive fails that check or hands the container files it
+  cannot own. The same holds for <code>~/.config/mistral_here</code>. Edit from Windows through
+  <code>\\wsl$\&lt;distro&gt;\home\you\src\foo</code> or an editor's WSL remote mode.
+</p>
+
+<h3>Memory</h3>
+<p>
+  Docker Desktop and WSL share the memory of the WSL VM, set in
+  <code>%UserProfile%\.wslconfig</code>:
+</p>
+<pre><code>[wsl2]
+memory=12GB</code></pre>
+<p>
+  The container limit set by <code>--memory</code> cannot exceed what the VM has; a JVM or Flutter
+  toolchain is comfortable with 8GB.
+</p>
+
+<h2>macOS</h2>
+<p>
+  The container is Linux even on a Mac, so <strong>iOS cannot be built in the sandbox</strong>:
+  Xcode and the iOS SDKs are macOS only. Mistral can edit <code>ios/</code> sources and run the
+  Dart side; building and signing stay on the host or in CI.
+</p>
+<p>
+  On Apple Silicon everything runs <code>arm64</code> natively; every toolchain has an
+  <code>aarch64</code> build. Give the VM enough memory for the JVM or Flutter toolchains (8GB is
+  comfortable); <code>--memory</code> cannot exceed what the VM has.
+</p>
+
+<h2>Check that it works</h2>
+<pre><code>cd ~/src/foo &amp;&amp; mistral_here --dry-run -p x</code></pre>
+<p>
+  prints the <code>docker run</code> command without starting anything. Then go on with
+  <a href="getting-started.html">Getting started</a>.
+</p>

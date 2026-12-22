@@ -1,0 +1,29 @@
+# The coverage ratchet (paxel/gates coverage_ratchet.py): one part per measured package. CI
+# writes coverage/rust.lcov and fails below the floor. After a rise, run the two commands
+# AGENTS.md names; the ratchet raises the floor to the measured value minus 0.1 and writes
+# .github/badges/coverage-rust.json. Commit both with the change that earned them.
+
+[[parts]]
+name = "rust"
+lcov = "coverage/rust.lcov"
+floor = 80.74
+
+# The documentation site build in scripts/, measured by the site tests (npm run test:coverage).
+[[parts]]
+name = "site"
+lcov = "coverage/site.lcov"
+floor = 95.75
+
+# The documentation site's browser script, site/assets/site.js, measured by the Playwright
+# tests in tests/ui/ (UI_COVERAGE=1).
+[[parts]]
+name = "ui"
+lcov = "coverage/ui.lcov"
+floor = 92.33
+
+# The phone line's MCP server, images/phone-server.py, measured by the unittest tests in
+# tests/phone/ under coverage.py (ci.yml, job phone).
+[[parts]]
+name = "phone"
+lcov = "coverage/phone.lcov"
+floor = 99.90

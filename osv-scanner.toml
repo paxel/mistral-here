@@ -1,0 +1,36 @@
+# osv-scanner's exceptions, read by the OSV gate (paxel/gates vulns.yml). Each one says why
+# the repository is not exposed and why no update removes it, and carries a date; when the
+# date passes, the gate fails again: that is the review.
+#
+# An advisory:
+# [[IgnoredVulns]]
+# id = "RUSTSEC-2026-0000"
+# ignoreUntil = 2027-05-14
+# reason = "..."
+#
+# A licence outside the standard's allowlist (one package):
+# [[PackageOverrides]]
+# name = "some-crate"
+# ecosystem = "crates.io"
+# license.ignore = true
+# effectiveUntil = 2027-05-14
+# reason = "..."
+
+# The documentation site's lint tooling (package-lock.json): installed for linting only, not
+# part of the binary or of any image.
+[[PackageOverrides]]
+name = "minimatch"
+ecosystem = "npm"
+license.ignore = true
+effectiveUntil = 2027-05-21
+reason = """minimatch is under the Blue Oak Model License 1.0.0, a permissive licence that \
+asks only for the licence text or a link to it to travel with copies. It comes through eslint \
+and typescript-eslint and is installed for linting the documentation site only."""
+
+[[PackageOverrides]]
+name = "@isaacs/nonrecursive-glob-match"
+ecosystem = "npm"
+license.ignore = true
+effectiveUntil = 2027-05-21
+reason = """A dependency of minimatch under the same Blue Oak Model License 1.0.0, installed \
+with eslint for linting the documentation site only."""

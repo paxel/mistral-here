@@ -1,0 +1,130 @@
+<!-- page: title="Glossary" track="start" order=7 summary="Every mistral_here term in one or two sentences: sandbox, session, yolo, restriction axis, the four modes, toolchain, image chain, layers, container home, MCP grant, phone number, sidecar and placeholder." -->
+<p class="lede">
+  Every term the documentation uses, defined once. Pages link here on the first use of a term; the
+  vocabulary itself is kept in <code>CONTEXT.md</code> in the repository.
+</p>
+
+<h2>The session</h2>
+<dl class="glossary">
+  <dt id="sandbox">Sandbox</dt>
+  <dd>
+    The container a session runs in: the project directory mounted at the same path as on the
+    host, the container home, the caches of the enabled toolchains, and nothing else of the host.
+  </dd>
+
+  <dt id="session">Session</dt>
+  <dd>
+    One run of <code>mistral_here</code> or <code>mistral_yolo</code>: one container, one session id,
+    one entry under the network logs. Ends when Mistral exits.
+  </dd>
+
+  <dt id="yolo">Yolo</dt>
+  <dd>
+    <code>mistral_yolo</code>: the same sandbox with Mistral's permission prompts skipped. A
+    restriction axis set to <code>full</code> under yolo needs <code>--i-know</code>.
+  </dd>
+
+  <dt id="container-home">Container home</dt>
+  <dd>
+    <code>~/.config/mistral_here/home/</code> on the host, mounted as the container user's home:
+    Mistral's settings, memory, skills and plugins, shared by every sandboxed project. Each project's
+    transcripts and prompt history are its own, under <code>~/.config/mistral_here/state/</code>.
+  </dd>
+</dl>
+
+<h2>What Mistral may reach</h2>
+<dl class="glossary">
+  <dt id="restriction-axis">Restriction axis</dt>
+  <dd>
+    One of the four settings that decide what Mistral may reach: the git mode, the cloud mode, the
+    network mode and the secrets mode. Each is written where the sandbox user cannot change it and
+    stated in the system prompt.
+  </dd>
+
+  <dt id="git-mode">Git mode</dt>
+  <dd>
+    <code>ro</code> (the <code>.git</code> directories mounted read-only by the kernel),
+    <code>commit</code> (a <code>git</code> wrapper with an allowlist) or <code>full</code>. Only
+    <code>ro</code> is a boundary; <code>commit</code> is a guard rail.
+    <a href="../guide/git-modes.html">Git modes</a>.
+  </dd>
+
+  <dt id="cloud-mode">Cloud mode</dt>
+  <dd>
+    <code>none</code> (no credentials mounted), <code>ro</code> (shims that allow read verbs only)
+    or <code>full</code>. <a href="../guide/cloud-modes.html">Cloud modes</a>.
+  </dd>
+
+  <dt id="network-mode">Network mode</dt>
+  <dd>
+    <code>full</code> or <code>allowlist</code> (egress restricted to the hosts the enabled
+    toolchains need plus <code>net_allow</code>). <a href="../guide/network.html">Network</a>.
+  </dd>
+
+  <dt id="secrets-mode">Secrets mode</dt>
+  <dd>
+    <code>env</code> (tokens in the container's environment) or <code>proxy</code> (tokens in a
+    sidecar, placeholders in the container). <a href="../guide/secrets.html">Secrets sidecar</a>.
+  </dd>
+
+  <dt id="network-recording">Network recording</dt>
+  <dd>
+    The capture of a session's traffic and the summaries built from it (<code>mistral_here net
+    …</code>). Off by default.
+  </dd>
+
+  <dt id="mcp-grant">MCP grant</dt>
+  <dd>
+    An MCP server named with <code>--mcp</code> or <code>mcp = […]</code>. Nothing is inherited
+    from the host configuration. <a href="../guide/mcp.html">MCP servers</a>.
+  </dd>
+</dl>
+
+<h2>Images</h2>
+<dl class="glossary">
+  <dt id="toolchain">Toolchain</dt>
+  <dd>
+    A language or tool set enabled by a flag (<code>--rust</code>, <code>--k8s</code>, …): one image
+    layer, its caches, its language server, its egress hosts and the credentials it may mount.
+    Toolchains apply in a fixed order, whatever order they are typed in.
+  </dd>
+
+  <dt id="image-chain">Image chain</dt>
+  <dd>
+    The images a session's image is built from, each on the one before: base, the toolchains in
+    their order, the user layer, the project layer and Mistral Vibe last. All built locally.
+  </dd>
+
+  <dt id="user-layer">User layer, project layer</dt>
+  <dd>
+    The image layers from <code>~/.config/mistral_here/Dockerfile</code> and from the project's
+    <code>.mistral_here/Dockerfile</code>.
+  </dd>
+
+  <dt id="runtime">Runtime</dt>
+  <dd>
+    What runs the container: <code>runc</code> (the host kernel) or <code>kata</code> (a microVM
+    with its own kernel). <a href="../guide/kata.html">Kata microVM runtime</a>.
+  </dd>
+</dl>
+
+<h2>Between and around sessions</h2>
+<dl class="glossary">
+  <dt id="phone-number">Phone number</dt>
+  <dd>
+    A random number like <code>987-223323-2323</code> that a session started with
+    <code>--phone</code> gets. Another session can call it. <a href="../guide/phone.html">Phone line</a>.
+  </dd>
+
+  <dt id="sidecar">Sidecar</dt>
+  <dd>
+    A second container started next to a session in <code>proxy</code> secrets mode. It holds the
+    real tokens and adds them to the requests that need them.
+  </dd>
+
+  <dt id="placeholder">Placeholder</dt>
+  <dd>
+    What a token variable holds in <code>proxy</code> secrets mode: the token's prefix and random
+    hex, worthless outside the session.
+  </dd>
+</dl>

@@ -1,0 +1,436 @@
+# Accepted findings. The release and the weekly Security run (paxel/gates release-gate.yml)
+# fail on every open code-scanning alert, of any tool and severity, every open
+# secret-scanning alert, and every open SonarQube Cloud issue and hotspot to review that is not
+# listed here. Each entry says why the finding stays and
+# when the gate fails again: that is the review. Then fix it, or move the date with a reason.
+# Nothing is dismissed in GitHub or marked in SonarQube Cloud.
+#
+# [[IgnoredAlerts]]   tool, rule (as GitHub reports them), path, reason, ignoreUntil
+#                     path is the file the finding is in; the entry covers that file only.
+#                     Leave it out only for a finding without a file (Scorecard's
+#                     repository-level ones); left out for a finding in a file, it blocks.
+#                     A SonarQube Cloud finding has tool = "SonarQube Cloud" and the rule
+#                     as SonarQube Cloud writes it, e.g. "pythonsecurity:S8707".
+# [[IgnoredSecrets]]  secret_type, reason, ignoreUntil
+
+[[IgnoredAlerts]]
+tool = "Scorecard"
+rule = "CodeReviewID"
+ignoreUntil = 2027-05-21
+reason = """Single maintainer: GitHub forbids approving one's own pull request, so no merge \
+can carry a second person's approval. Every change goes through a pull request with green CI."""
+
+[[IgnoredAlerts]]
+tool = "Scorecard"
+rule = "CIIBestPracticesID"
+ignoreUntil = 2027-05-21
+reason = """Single maintainer: the OpenSSF Best Practices badge is a self-certification \
+questionnaire; the practices it asks for are checked by the gates themselves."""
+
+[[IgnoredAlerts]]
+tool = "Scorecard"
+rule = "BranchProtectionID"
+ignoreUntil = 2027-05-21
+reason = """Single maintainer: the ruleset blocks deletion and force-pushes and requires a \
+pull request with green CI, but no approval, since nobody else can give one. Scorecard scores \
+the missing approvers and stale-review dismissal, so it stays below maximal."""
+
+# A repository younger than 90 days: Scorecard rates it as not maintained, whatever its
+# activity, and the release gate blocks on it. The date is the creation date plus 90 days;
+# the entry ends by itself on that date.
+[[IgnoredAlerts]]
+tool = "Scorecard"
+rule = "MaintainedID"
+ignoreUntil = 2026-12-28
+reason = """The repository was created on 2026-09-19; Scorecard flags every repository younger \
+than 90 days, whatever its activity. The finding ends by itself on 2026-12-18, but Scorecard's \
+weekly scan (Monday 06:11) only clears it after the Security run of Monday 2026-12-21 (05:23), \
+so the acceptance lasts until the scan of 2026-12-21 has run."""
+
+# The same young repository: Scorecard's SASTID counts only pull requests merged with SAST, and
+# the first commits went straight to summer. Same date as MaintainedID; by then pull requests
+# carry CodeQL and SonarQube Cloud.
+[[IgnoredAlerts]]
+tool = "Scorecard"
+rule = "SASTID"
+ignoreUntil = 2026-12-18
+reason = """Scorecard counts only pull requests merged with SAST; the first commits of the \
+repository were pushed directly. CodeQL and SonarQube Cloud run on every push and pull \
+request, and the finding clears once changes arrive through pull requests."""
+
+# SonarQube Cloud's findings in images/ that are by design, false alarms or style (ADR 0011).
+
+[[IgnoredAlerts]]
+tool = "SonarQube Cloud"
+rule = "docker:S6471"
+path = "images/mistral.dockerfile"
+ignoreUntil = 2027-05-21
+reason = """The image ends as root by design: the entrypoint's root phase writes the git, cloud and \
+network modes to /etc/mistral_here/, where the sandbox user cannot change them, and then drops \
+to that user before Mistral starts (ADR 0002, ADR 0005)."""
+
+[[IgnoredAlerts]]
+tool = "SonarQube Cloud"
+rule = "docker:S6471"
+path = "images/toolchains/android.dockerfile"
+ignoreUntil = 2027-05-21
+reason = """The image ends as root by design: the entrypoint's root phase writes the git, cloud and \
+network modes to /etc/mistral_here/, where the sandbox user cannot change them, and then drops \
+to that user before Mistral starts (ADR 0002, ADR 0005)."""
+
+[[IgnoredAlerts]]
+tool = "SonarQube Cloud"
+rule = "docker:S6471"
+path = "images/toolchains/aws.dockerfile"
+ignoreUntil = 2027-05-21
+reason = """The image ends as root by design: the entrypoint's root phase writes the git, cloud and \
+network modes to /etc/mistral_here/, where the sandbox user cannot change them, and then drops \
+to that user before Mistral starts (ADR 0002, ADR 0005)."""
+
+[[IgnoredAlerts]]
+tool = "SonarQube Cloud"
+rule = "docker:S6471"
+path = "images/toolchains/azure.dockerfile"
+ignoreUntil = 2027-05-21
+reason = """The image ends as root by design: the entrypoint's root phase writes the git, cloud and \
+network modes to /etc/mistral_here/, where the sandbox user cannot change them, and then drops \
+to that user before Mistral starts (ADR 0002, ADR 0005)."""
+
+[[IgnoredAlerts]]
+tool = "SonarQube Cloud"
+rule = "docker:S6471"
+path = "images/toolchains/cpp.dockerfile"
+ignoreUntil = 2027-05-21
+reason = """The image ends as root by design: the entrypoint's root phase writes the git, cloud and \
+network modes to /etc/mistral_here/, where the sandbox user cannot change them, and then drops \
+to that user before Mistral starts (ADR 0002, ADR 0005)."""
+
+[[IgnoredAlerts]]
+tool = "SonarQube Cloud"
+rule = "docker:S6471"
+path = "images/toolchains/dart.dockerfile"
+ignoreUntil = 2027-05-21
+reason = """The image ends as root by design: the entrypoint's root phase writes the git, cloud and \
+network modes to /etc/mistral_here/, where the sandbox user cannot change them, and then drops \
+to that user before Mistral starts (ADR 0002, ADR 0005)."""
+
+[[IgnoredAlerts]]
+tool = "SonarQube Cloud"
+rule = "docker:S6471"
+path = "images/toolchains/docker.dockerfile"
+ignoreUntil = 2027-05-21
+reason = """The image ends as root by design: the entrypoint's root phase writes the git, cloud and \
+network modes to /etc/mistral_here/, where the sandbox user cannot change them, and then drops \
+to that user before Mistral starts (ADR 0002, ADR 0005)."""
+
+[[IgnoredAlerts]]
+tool = "SonarQube Cloud"
+rule = "docker:S6471"
+path = "images/toolchains/docs.dockerfile"
+ignoreUntil = 2027-05-21
+reason = """The image ends as root by design: the entrypoint's root phase writes the git, cloud and \
+network modes to /etc/mistral_here/, where the sandbox user cannot change them, and then drops \
+to that user before Mistral starts (ADR 0002, ADR 0005)."""
+
+[[IgnoredAlerts]]
+tool = "SonarQube Cloud"
+rule = "docker:S6471"
+path = "images/toolchains/gcloud.dockerfile"
+ignoreUntil = 2027-05-21
+reason = """The image ends as root by design: the entrypoint's root phase writes the git, cloud and \
+network modes to /etc/mistral_here/, where the sandbox user cannot change them, and then drops \
+to that user before Mistral starts (ADR 0002, ADR 0005)."""
+
+[[IgnoredAlerts]]
+tool = "SonarQube Cloud"
+rule = "docker:S6471"
+path = "images/toolchains/go.dockerfile"
+ignoreUntil = 2027-05-21
+reason = """The image ends as root by design: the entrypoint's root phase writes the git, cloud and \
+network modes to /etc/mistral_here/, where the sandbox user cannot change them, and then drops \
+to that user before Mistral starts (ADR 0002, ADR 0005)."""
+
+[[IgnoredAlerts]]
+tool = "SonarQube Cloud"
+rule = "docker:S6471"
+path = "images/toolchains/jvm.dockerfile"
+ignoreUntil = 2027-05-21
+reason = """The image ends as root by design: the entrypoint's root phase writes the git, cloud and \
+network modes to /etc/mistral_here/, where the sandbox user cannot change them, and then drops \
+to that user before Mistral starts (ADR 0002, ADR 0005)."""
+
+[[IgnoredAlerts]]
+tool = "SonarQube Cloud"
+rule = "docker:S6471"
+path = "images/toolchains/k8s.dockerfile"
+ignoreUntil = 2027-05-21
+reason = """The image ends as root by design: the entrypoint's root phase writes the git, cloud and \
+network modes to /etc/mistral_here/, where the sandbox user cannot change them, and then drops \
+to that user before Mistral starts (ADR 0002, ADR 0005)."""
+
+[[IgnoredAlerts]]
+tool = "SonarQube Cloud"
+rule = "docker:S6471"
+path = "images/toolchains/node.dockerfile"
+ignoreUntil = 2027-05-21
+reason = """The image ends as root by design: the entrypoint's root phase writes the git, cloud and \
+network modes to /etc/mistral_here/, where the sandbox user cannot change them, and then drops \
+to that user before Mistral starts (ADR 0002, ADR 0005)."""
+
+[[IgnoredAlerts]]
+tool = "SonarQube Cloud"
+rule = "docker:S6471"
+path = "images/toolchains/python.dockerfile"
+ignoreUntil = 2027-05-21
+reason = """The image ends as root by design: the entrypoint's root phase writes the git, cloud and \
+network modes to /etc/mistral_here/, where the sandbox user cannot change them, and then drops \
+to that user before Mistral starts (ADR 0002, ADR 0005)."""
+
+[[IgnoredAlerts]]
+tool = "SonarQube Cloud"
+rule = "docker:S6471"
+path = "images/toolchains/rust.dockerfile"
+ignoreUntil = 2027-05-21
+reason = """The image ends as root by design: the entrypoint's root phase writes the git, cloud and \
+network modes to /etc/mistral_here/, where the sandbox user cannot change them, and then drops \
+to that user before Mistral starts (ADR 0002, ADR 0005)."""
+
+[[IgnoredAlerts]]
+tool = "SonarQube Cloud"
+rule = "docker:S6471"
+path = "images/toolchains/terraform.dockerfile"
+ignoreUntil = 2027-05-21
+reason = """The image ends as root by design: the entrypoint's root phase writes the git, cloud and \
+network modes to /etc/mistral_here/, where the sandbox user cannot change them, and then drops \
+to that user before Mistral starts (ADR 0002, ADR 0005)."""
+
+[[IgnoredAlerts]]
+tool = "SonarQube Cloud"
+rule = "docker:S6471"
+path = "images/toolchains/uv.dockerfile"
+ignoreUntil = 2027-05-21
+reason = """The image ends as root by design: the entrypoint's root phase writes the git, cloud and \
+network modes to /etc/mistral_here/, where the sandbox user cannot change them, and then drops \
+to that user before Mistral starts (ADR 0002, ADR 0005)."""
+
+[[IgnoredAlerts]]
+tool = "SonarQube Cloud"
+rule = "docker:S6471"
+path = "images/toolchains/twg.dockerfile"
+ignoreUntil = 2027-05-21
+reason = """The image ends as root by design: the entrypoint's root phase writes the git, cloud and \
+network modes to /etc/mistral_here/, where the sandbox user cannot change them, and then drops \
+to that user before Mistral starts (ADR 0002, ADR 0005)."""
+
+[[IgnoredAlerts]]
+tool = "SonarQube Cloud"
+rule = "docker:S8545"
+path = "images/toolchains/go.dockerfile"
+ignoreUntil = 2027-05-21
+reason = """gopls is installed at the version pinned in GOPLS_VERSION; `go install pkg@version` builds \
+it with the go.sum of that release, so the dependencies are fixed by it."""
+
+[[IgnoredAlerts]]
+tool = "SonarQube Cloud"
+rule = "shell:S5332"
+path = "images/net-summary.sh"
+ignoreUntil = 2027-05-21
+reason = """A false alarm: the literal "http://" is the prefix the network summary prints in front of \
+each plain HTTP request it found in the capture; nothing is fetched over HTTP."""
+
+[[IgnoredAlerts]]
+tool = "SonarQube Cloud"
+rule = "shell:S7688"
+path = "images/cloud-shim.sh"
+ignoreUntil = 2027-05-21
+reason = """Style only: the script is bash and every [ test quotes its operands, so [[ would change \
+nothing in behaviour."""
+
+[[IgnoredAlerts]]
+tool = "SonarQube Cloud"
+rule = "shell:S7688"
+path = "images/entrypoint.sh"
+ignoreUntil = 2027-05-21
+reason = """Style only: the script is bash and every [ test quotes its operands, so [[ would change \
+nothing in behaviour."""
+
+[[IgnoredAlerts]]
+tool = "SonarQube Cloud"
+rule = "shell:S7688"
+path = "images/git-shim.sh"
+ignoreUntil = 2027-05-21
+reason = """Style only: the script is bash and every [ test quotes its operands, so [[ would change \
+nothing in behaviour."""
+
+[[IgnoredAlerts]]
+tool = "SonarQube Cloud"
+rule = "shell:S7688"
+path = "images/net-allowlist.sh"
+ignoreUntil = 2027-05-21
+reason = """Style only: the script is bash and every [ test quotes its operands, so [[ would change \
+nothing in behaviour."""
+
+[[IgnoredAlerts]]
+tool = "SonarQube Cloud"
+rule = "shell:S7688"
+path = "images/net-summary.sh"
+ignoreUntil = 2027-05-21
+reason = """Style only: the script is bash and every [ test quotes its operands, so [[ would change \
+nothing in behaviour."""
+
+# Scorecard's Pinned-Dependencies on the images built from the local base image (mhere-1023):
+# mistral_here builds base itself on the user's machine, so `FROM ${BASE}` has no registry
+# digest to pin. Debian under base is pinned by digest in images/Dockerfile.base.
+
+[[IgnoredAlerts]]
+tool = "Scorecard"
+rule = "PinnedDependenciesID"
+path = "images/mistral.dockerfile"
+ignoreUntil = 2027-05-21
+reason = """FROM ${BASE} names the local base image that mistral_here builds on the user's \
+machine; there is no registry digest to pin it by. Its own FROM is pinned by digest."""
+
+[[IgnoredAlerts]]
+tool = "Scorecard"
+rule = "PinnedDependenciesID"
+path = "images/toolchains/android.dockerfile"
+ignoreUntil = 2027-05-21
+reason = """FROM ${BASE} names the local base image that mistral_here builds on the user's \
+machine; there is no registry digest to pin it by. Its own FROM is pinned by digest."""
+
+[[IgnoredAlerts]]
+tool = "Scorecard"
+rule = "PinnedDependenciesID"
+path = "images/toolchains/aws.dockerfile"
+ignoreUntil = 2027-05-21
+reason = """FROM ${BASE} names the local base image that mistral_here builds on the user's \
+machine; there is no registry digest to pin it by. Its own FROM is pinned by digest."""
+
+[[IgnoredAlerts]]
+tool = "Scorecard"
+rule = "PinnedDependenciesID"
+path = "images/toolchains/azure.dockerfile"
+ignoreUntil = 2027-05-21
+reason = """FROM ${BASE} names the local base image that mistral_here builds on the user's \
+machine; there is no registry digest to pin it by. Its own FROM is pinned by digest."""
+
+[[IgnoredAlerts]]
+tool = "Scorecard"
+rule = "PinnedDependenciesID"
+path = "images/toolchains/cpp.dockerfile"
+ignoreUntil = 2027-05-21
+reason = """FROM ${BASE} names the local base image that mistral_here builds on the user's \
+machine; there is no registry digest to pin it by. Its own FROM is pinned by digest."""
+
+[[IgnoredAlerts]]
+tool = "Scorecard"
+rule = "PinnedDependenciesID"
+path = "images/toolchains/dart.dockerfile"
+ignoreUntil = 2027-05-21
+reason = """FROM ${BASE} names the local base image that mistral_here builds on the user's \
+machine; there is no registry digest to pin it by. Its own FROM is pinned by digest."""
+
+[[IgnoredAlerts]]
+tool = "Scorecard"
+rule = "PinnedDependenciesID"
+path = "images/toolchains/docker.dockerfile"
+ignoreUntil = 2027-05-21
+reason = """FROM ${BASE} names the local base image that mistral_here builds on the user's \
+machine; there is no registry digest to pin it by. Its own FROM is pinned by digest."""
+
+[[IgnoredAlerts]]
+tool = "Scorecard"
+rule = "PinnedDependenciesID"
+path = "images/toolchains/docs.dockerfile"
+ignoreUntil = 2027-05-21
+reason = """FROM ${BASE} names the local base image that mistral_here builds on the user's \
+machine; there is no registry digest to pin it by. Its own FROM is pinned by digest."""
+
+[[IgnoredAlerts]]
+tool = "Scorecard"
+rule = "PinnedDependenciesID"
+path = "images/toolchains/gcloud.dockerfile"
+ignoreUntil = 2027-05-21
+reason = """FROM ${BASE} names the local base image that mistral_here builds on the user's \
+machine; there is no registry digest to pin it by. Its own FROM is pinned by digest."""
+
+[[IgnoredAlerts]]
+tool = "Scorecard"
+rule = "PinnedDependenciesID"
+path = "images/toolchains/go.dockerfile"
+ignoreUntil = 2027-05-21
+reason = """FROM ${BASE} names the local base image that mistral_here builds on the user's \
+machine; there is no registry digest to pin it by. Its own FROM is pinned by digest."""
+
+[[IgnoredAlerts]]
+tool = "Scorecard"
+rule = "PinnedDependenciesID"
+path = "images/toolchains/jvm.dockerfile"
+ignoreUntil = 2027-05-21
+reason = """FROM ${BASE} names the local base image that mistral_here builds on the user's \
+machine; there is no registry digest to pin it by. Its own FROM is pinned by digest."""
+
+[[IgnoredAlerts]]
+tool = "Scorecard"
+rule = "PinnedDependenciesID"
+path = "images/toolchains/k8s.dockerfile"
+ignoreUntil = 2027-05-21
+reason = """FROM ${BASE} names the local base image that mistral_here builds on the user's \
+machine; there is no registry digest to pin it by. Its own FROM is pinned by digest."""
+
+[[IgnoredAlerts]]
+tool = "Scorecard"
+rule = "PinnedDependenciesID"
+path = "images/toolchains/node.dockerfile"
+ignoreUntil = 2027-05-21
+reason = """FROM ${BASE} names the local base image that mistral_here builds on the user's \
+machine; there is no registry digest to pin it by. Its own FROM is pinned by digest."""
+
+[[IgnoredAlerts]]
+tool = "Scorecard"
+rule = "PinnedDependenciesID"
+path = "images/toolchains/python.dockerfile"
+ignoreUntil = 2027-05-21
+reason = """FROM ${BASE} names the local base image that mistral_here builds on the user's \
+machine; there is no registry digest to pin it by. Its own FROM is pinned by digest."""
+
+[[IgnoredAlerts]]
+tool = "Scorecard"
+rule = "PinnedDependenciesID"
+path = "images/toolchains/rust.dockerfile"
+ignoreUntil = 2027-05-21
+reason = """FROM ${BASE} names the local base image that mistral_here builds on the user's \
+machine; there is no registry digest to pin it by. Its own FROM is pinned by digest."""
+
+[[IgnoredAlerts]]
+tool = "Scorecard"
+rule = "PinnedDependenciesID"
+path = "images/toolchains/terraform.dockerfile"
+ignoreUntil = 2027-05-21
+reason = """FROM ${BASE} names the local base image that mistral_here builds on the user's \
+machine; there is no registry digest to pin it by. Its own FROM is pinned by digest."""
+
+[[IgnoredAlerts]]
+tool = "Scorecard"
+rule = "PinnedDependenciesID"
+path = "images/toolchains/uv.dockerfile"
+ignoreUntil = 2027-05-21
+reason = """FROM ${BASE} names the local base image that mistral_here builds on the user's \
+machine; there is no registry digest to pin it by. Its own FROM is pinned by digest."""
+
+[[IgnoredAlerts]]
+tool = "Scorecard"
+rule = "PinnedDependenciesID"
+path = "images/toolchains/twg.dockerfile"
+ignoreUntil = 2027-05-21
+reason = """FROM ${BASE} names the local base image that mistral_here builds on the user's \
+machine; there is no registry digest to pin it by. Its own FROM is pinned by digest."""
+
+# The documentation site's build script (mhere-1042).
+[[IgnoredAlerts]]
+tool = "SonarQube Cloud"
+rule = "jssecurity:S6549"
+path = "scripts/build-site.js"
+ignoreUntil = 2027-05-21
+reason = """The local preview server resolves the requested path and refuses anything outside \
+the output directory before it touches the file system."""

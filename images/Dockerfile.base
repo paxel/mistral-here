@@ -1,0 +1,108 @@
+# syntax=docker/dockerfile:1.7
+# mistral_here base image: Debian slim + common tooling + tcpdump/tshark for
+# per-session network capture. Mistral Vibe is added by mistral.dockerfile.
+#
+# The apt lists and archives live in BuildKit cache mounts, so a rebuild of this
+# layer re-downloads nothing. That needs BuildKit, which the tool forces with
+# DOCKER_BUILDKIT=1.
+#
+# The base is pinned to the digest of its multi-arch index, so every build
+# starts from the same image; Dependabot proposes the next digest. The
+# `apt-get upgrade` below brings that image's packages up to date, so a
+# rebuild (`update --base`) still picks up Debian's security fixes.
+FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2
+
+ARG MH_USER=ni
+ARG MH_UID=1000
+ARG MH_GID=1000
+ARG TERMSHARK_VERSION=2.4.0
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    LANG=en_US.UTF-8 \
+    LANGUAGE=en_US:en \
+    LC_ALL=en_US.UTF-8 \
+    DISABLE_AUTOUPDATER=1
+
+# Transient network failures must not throw away a long image build, and the
+# downloaded archives must survive so the cache mount below is worth having
+# (the docker base image otherwise deletes them after every install).
+RUN printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\n' \
+      > /etc/apt/apt.conf.d/80-mistral-here-retries \
+ && printf 'Binary::apt::APT::Keep-Downloaded-Packages "true";\n' \
+      > /etc/apt/apt.conf.d/81-mistral-here-keep-cache
+
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
+    echo 'wireshark-common wireshark-common/install-setuid boolean false' | debconf-set-selections \
+ && apt-get update \
+ && apt-get upgrade -y \
+ && apt-get install -y --no-install-recommends \
+      bash ca-certificates curl git gh gnupg less locales nano procps \
+      ripgrep fd-find jq unzip zip graphviz \
+      python3 python3-pip python3-venv \
+      build-essential pkg-config libssl-dev \
+      openssh-client \
+      tcpdump tshark util-linux \
+      dnsmasq ipset iptables \
+ && ln -s /usr/bin/fdfind /usr/local/bin/fd \
+ && sed -i 's/^# *en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' /etc/locale.gen \
+ && locale-gen
+
+# Company CA (ADR 0009), a BuildKit secret that is only passed when `[tls] ca`
+# is set. It is installed world-readable (the secret itself is 0400) at the
+# path the session mounts it at and merged into
+# the system bundle, so every download of this layer and of every layer above
+# (toolchains, the user and project layers, Mistral Vibe) works behind a
+# TLS-intercepting proxy. pip reads /etc/pip.conf; npm reads
+# NODE_EXTRA_CA_CERTS, which the build argument sets to the bundle only with a
+# CA and leaves empty (ignored by Node) without one. Without the secret this
+# step changes nothing.
+ARG MH_CA_BUNDLE=
+ENV NODE_EXTRA_CA_CERTS=${MH_CA_BUNDLE}
+RUN --mount=type=secret,id=mistral_here_ca \
+    if [ -s /run/secrets/mistral_here_ca ]; then \
+      install -m 644 /run/secrets/mistral_here_ca /usr/local/share/ca-certificates/mistral_here.crt \
+   && update-ca-certificates \
+   && printf '[global]\ncert = /etc/ssl/certs/ca-certificates.crt\n' > /etc/pip.conf; \
+    fi
+
+# termshark for `mistral_here net shark`
+RUN arch="$(dpkg --print-architecture)"; \
+    case "$arch" in amd64) ts=x64 ;; arm64) ts=arm64 ;; *) echo "unsupported arch $arch"; exit 1 ;; esac; \
+    curl -fsSL --proto =https --tlsv1.2 --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 20 -o /tmp/termshark.tar.gz \
+      "https://github.com/gcla/termshark/releases/download/v${TERMSHARK_VERSION}/termshark_${TERMSHARK_VERSION}_linux_${ts}.tar.gz" \
+ && tar -xzf /tmp/termshark.tar.gz -C /usr/local/bin --strip-components=1 --wildcards '*/termshark' \
+ && rm /tmp/termshark.tar.gz
+
+# Unprivileged user matching the host uid/gid, plus a separate user that owns
+# the packet capture so the sandbox user cannot tamper with it.
+RUN (getent group "${MH_GID}" >/dev/null || groupadd -g "${MH_GID}" "${MH_USER}") \
+ && useradd -m -u "${MH_UID}" -g "${MH_GID}" -s /bin/bash "${MH_USER}" \
+ && useradd -r -M -s /usr/sbin/nologin netlog \
+ && mkdir -p "/home/${MH_USER}/.vibe" "/home/${MH_USER}/.local/bin" \
+ && chown -R "${MH_UID}:${MH_GID}" "/home/${MH_USER}"
+
+# Mistral Vibe itself is not part of the base: it is the last layer of every
+# chain (mistral.dockerfile), so a new release does not rebuild anything below.
+ENV PATH="/usr/local/lib/mistral_here/shims:/home/${MH_USER}/.local/bin:${PATH}"
+
+COPY entrypoint.sh net-summary.sh cloud-shim.sh net-allowlist.sh ca-jvm.sh /usr/local/lib/mistral_here/
+COPY git-shim.sh /usr/local/bin/git
+RUN chmod 755 /usr/local/lib/mistral_here/*.sh /usr/local/bin/git
+
+# Cloud shims live in a directory that comes first on PATH, so they are found
+# before the real binaries a cloud toolchain installs into /usr/local/bin.
+# dnsmasq is only started by the entrypoint in net mode allowlist.
+RUN printf 'conf-dir=/etc/dnsmasq.d/,*.conf\n' > /etc/dnsmasq.conf \
+ && mkdir -p /etc/dnsmasq.d
+
+RUN mkdir -p /usr/local/lib/mistral_here/shims \
+ && for t in kubectl helm terraform aws gcloud az; do \
+      ln -s /usr/local/lib/mistral_here/cloud-shim.sh "/usr/local/lib/mistral_here/shims/$t"; \
+    done
+
+LABEL mistral_here.user="${MH_USER}" \
+      mistral_here.uid="${MH_UID}" \
+      mistral_here.gid="${MH_GID}"
+
+ENTRYPOINT ["/usr/local/lib/mistral_here/entrypoint.sh"]

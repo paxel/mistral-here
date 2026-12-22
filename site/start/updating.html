@@ -1,0 +1,62 @@
+<!-- page: title="Updating" track="start" order=4 summary="Mistral Vibe, the base image and mistral_here itself update separately: how each is checked, what the prompt does, and how to pin or switch it off." -->
+<p class="lede">
+  Three things can be out of date, and each updates on its own: Mistral Vibe, the operating system
+  of the base image, and mistral_here. Nothing is fetched while a session starts.
+</p>
+
+<pre><code>mistral_here update          # Mistral Vibe: fetch the newest release, rebuild the Mistral layer
+mistral_here update --node   # the same, for the image a --node run uses
+mistral_here update --base   # also the OS packages of the base image (--no-cache --pull)</code></pre>
+
+<h2>Mistral Vibe</h2>
+<p>
+  Mistral Vibe is the last layer of every <a href="glossary.html#image-chain">image chain</a>, so a
+  new release rebuilds one small layer and nothing below it. mistral_here checks for a release once
+  a day, after a session, and caches the answer in
+  <code>~/.config/mistral_here/vibe-version.json</code>. The version comes from where Mistral's
+  own <code>install.sh</code> reads it,
+  <code>https://downloads.mistral.ai/vibe-code-releases/latest</code>. When a newer release is known, the next interactive start
+  asks:
+</p>
+<pre><code>mistral_here: Mistral Vibe 3.2.7 -&gt; 3.2.8 available. Update now? [y/N]</code></pre>
+<p>
+  "y" accepts the version: this session's image rebuilds its Mistral layer in seconds, and every
+  other image does the same on its next start without asking. "n" keeps the accepted version and
+  asks again next time.
+</p>
+<ul>
+  <li><code>vibe_version = "stable"</code> is accepted as an alias of <code>"latest"</code> (PyPI has no channels).</li>
+  <li><code>vibe_version = "3.2.7"</code> pins that version and switches the check off.</li>
+  <li>
+    <code>mistral_here update</code> fetches and accepts right away, even with
+    <code>update_check = false</code>, because you asked for it.
+  </li>
+</ul>
+
+<h2>The base image</h2>
+<p>
+  <code>update --base</code> rebuilds the base without cache and pulls a fresh Debian. Every other
+  image rebuilds on its next start, since the layer below it changed. <code>--rebuild</code> has
+  the same effect on images that share layers with the one it rebuilds.
+</p>
+
+<h2>mistral_here itself</h2>
+<p>
+  mistral_here asks GitHub for a newer release at most once a day, after a session has ended, and
+  caches the answer in <code>~/.config/mistral_here/update-check.json</code>. When one exists, the
+  next interactive start asks:
+</p>
+<pre><code>mistral_here: update available: 0.1.0 -&gt; 0.2.0. Update now? [y/N]</code></pre>
+<p>
+  Yes runs the command that matches how the binary was installed, decided by its path:
+  <code>cargo install --force</code> under <code>~/.cargo/bin</code>, <code>brew upgrade</code>
+  under a Homebrew prefix, the release <code>install.sh</code> otherwise. Then it restarts with
+  your original arguments. No prints that command and continues.
+</p>
+
+<h2>Without a terminal</h2>
+<p>
+  There is no prompt without a terminal: <code>-p</code>, pipes and CI see one notice line and
+  never stall. <code>update_check = false</code> or <code>MISTRAL_HERE_NO_UPDATE_CHECK=1</code>
+  switches off both checks, mistral_here's and Mistral Vibe's.
+</p>

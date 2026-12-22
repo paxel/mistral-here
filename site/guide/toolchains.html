@@ -1,0 +1,112 @@
+<!-- page: title="Toolchains and images" track="guide" order=1 summary="Every shipped toolchain with what it adds and which host caches it mounts, the fixed layer order, the image chain from base to Mistral Vibe, and your own user and project Dockerfile layers." -->
+<p class="lede">
+  A <a href="../start/glossary.html#toolchain">toolchain</a> is one flag and one image layer: the
+  compilers and tools, the language server for its files, its host caches and, under
+  <code>--net allowlist</code>, the hosts its package manager needs. Any combination works.
+</p>
+
+<pre><code>mistral_here --rust                        # cargo, clippy, rustfmt, rust-analyzer
+mistral_here --jvm --node                  # GraalVM, Maven, Gradle, kotlinc, jdtls + Node
+mistral_here --dart --android              # Flutter and Dart, Android SDK (implies --jvm)
+mistral_here --python                      # poetry, ruff, mypy, pyright (implies --node and --uv)
+mistral_here --k8s --terraform --cloud ro  # cluster and IaC tooling, read verbs only
+mistral_here toolchains                    # the list, in layer order
+mistral_here config set toolchains '["rust"]' --global   # every project gets rust</code></pre>
+
+<h2>The toolchains</h2>
+<table>
+  <thead>
+    <tr><th>Toolchain</th><th>Adds</th><th>Host caches</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>node</code> (<code>npm</code>, <code>js</code>)</td><td>Node.js 22, npm, pnpm, yarn, TypeScript, typescript-language-server</td><td><code>~/.npm</code></td></tr>
+    <tr><td><code>uv</code></td><td>uv and uvx, also how most MCP servers are launched</td><td><code>~/.cache/uv</code></td></tr>
+    <tr><td><code>python</code></td><td>poetry, ruff, mypy, pyright (implies <code>node</code>, <code>uv</code>)</td><td><code>~/.cache/pip</code></td></tr>
+    <tr><td><code>jvm</code></td><td>GraalVM CE 21 (JDK and native-image), Maven, Gradle, kotlinc, jdtls</td><td><code>~/.m2</code>, <code>~/.gradle</code></td></tr>
+    <tr><td><code>android</code></td><td>Android command line tools and platform-tools, licences accepted (implies <code>jvm</code>)</td><td><code>~/Android/Sdk</code></td></tr>
+    <tr><td><code>rust</code></td><td>rustup stable, clippy, rustfmt, rust-analyzer</td><td><code>~/.cargo/{registry,git}</code></td></tr>
+    <tr><td><code>go</code></td><td>Go toolchain, gopls</td><td><code>~/go/pkg/mod</code></td></tr>
+    <tr><td><code>cpp</code> (<code>c</code>)</td><td>cmake, ninja, gdb, clang, clangd, clang-format, clang-tidy, valgrind, conan</td><td><code>~/.conan2</code></td></tr>
+    <tr><td><code>dart</code> (<code>flutter</code>)</td><td>Flutter and the Dart SDK with the Dart language server</td><td><code>~/.pub-cache</code></td></tr>
+    <tr><td><code>docs</code></td><td>plantuml, d2, typst, pandoc (graphviz is in the base)</td><td>none</td></tr>
+    <tr><td><code>k8s</code> (<code>kubernetes</code>)</td><td>kubectl, helm, kustomize</td><td>none</td></tr>
+    <tr><td><code>terraform</code></td><td>terraform</td><td>none</td></tr>
+    <tr><td><code>aws</code></td><td>AWS CLI v2</td><td>none</td></tr>
+    <tr><td><code>gcloud</code></td><td>Google Cloud CLI (about 1GB)</td><td>none</td></tr>
+    <tr><td><code>azure</code> (<code>az</code>)</td><td>Azure CLI</td><td>none</td></tr>
+    <tr><td><code>docker</code> (<code>podman</code>)</td><td>rootless podman, a <code>docker</code> CLI shim and the Docker API socket; see <a href="containers.html">Containers in the sandbox</a></td><td>a named volume per project</td></tr>
+    <tr><td><code>twg</code> (<code>atlassian</code>)</td><td>Atlassian's Teamwork Graph CLI (Jira, Confluence, Bitbucket, JSM) and its agent skills, telemetry off</td><td>none</td></tr>
+  </tbody>
+</table>
+<p>
+  The base image holds Debian trixie slim, git, gh, curl, ripgrep, fd, jq, graphviz, python3 with
+  pip and venv, build-essential, pkg-config, libssl-dev, openssh-client, tcpdump, tshark and
+  termshark.
+</p>
+<p>
+  Two toolchains imply another, because they cannot work without it: <code>android</code> implies
+  <code>jvm</code>, and <code>python</code> implies <code>node</code> and <code>uv</code> (pyright
+  is a Node program). <code>docs</code> installs a headless JRE only when the image has no
+  <code>java</code> yet, so <code>--jvm --docs</code> reuses GraalVM.
+</p>
+
+<h2>The image chain</h2>
+<p>
+  Every image is built locally; nothing is pulled from a registry except the Debian base. Tags
+  carry the host uid (<code>mistral_here:base-u1000-jvm-rust</code>), because the user, uid and gid
+  are baked in.
+</p>
+<pre><code>mistral_here:base-u&lt;uid&gt;  →  …-&lt;toolchain&gt;…  →  …-user  →  …-user-&lt;sha8(project path)&gt;  →  …-vibe</code></pre>
+<p>
+  Mistral Vibe is the last layer of every chain, so a new Mistral release rebuilds that one small
+  layer and nothing below it. Each prefix of a chain is itself a usable image.
+</p>
+
+<h2>Why the order is fixed</h2>
+<p>
+  Toolchains are applied in a fixed order, whatever order you type them. The order is <strong>most
+  expensive first</strong>, because a layer's cache key includes everything below it: a layer at
+  the bottom is rebuilt only when the base or its own definition changes, one at the top whenever
+  something is inserted below. So <code>dart</code> (a Flutter checkout of about 2.5GB) is at the
+  bottom and the single-binary cloud tools are at the top, and adding <code>--terraform</code> to
+  an existing chain costs one small layer. Dependencies outrank cost: <code>node</code> and
+  <code>uv</code> sit below <code>python</code>, <code>android</code> above <code>jvm</code>.
+</p>
+<p>
+  Adding a toolchain that lands below what you already have still rebuilds what is above it;
+  nothing avoids that in a linear chain. If you know the set, put it in
+  <code>.mistral_here/config.toml</code> once.
+</p>
+
+<h2>Your own layers</h2>
+<ul>
+  <li>
+    <code>~/.config/mistral_here/Dockerfile</code>: the <a href="../start/glossary.html#user-layer">user
+    layer</a>, applied to every image. Plain instructions, no <code>FROM</code>, root build context.
+  </li>
+  <li><code>.mistral_here/Dockerfile</code>: the project layer on top of it.</li>
+</ul>
+<pre><code># .mistral_here/Dockerfile — extra tools for this project only
+RUN apt-get update &amp;&amp; apt-get install -y --no-install-recommends protobuf-compiler &amp;&amp; rm -rf /var/lib/apt/lists/*
+RUN npm install -g @mistral-ai/mcp-inspector</code></pre>
+
+<h2>When images rebuild</h2>
+<p>
+  A layer rebuilds by itself when its content changes; its hash is stored as an image label and
+  includes the id of the image below it, so a rebuilt base or toolchain makes everything above it
+  stale, in every chain, and each rebuilds on its next start. Package downloads (apt, pip, npm, Go
+  modules) live in BuildKit cache mounts, so a rebuilt layer downloads nothing again.
+</p>
+<pre><code>mistral_here --rebuild                 # rebuild the whole chain now
+mistral_here build --toolchain jvm     # pre-build without starting a session
+mistral_here --no-build                # fail instead of building
+mistral_here --image my-dev:latest     # your own image instead (needs vibe in PATH)</code></pre>
+
+<h2>Older configurations</h2>
+<p>
+  Configurations from before toolchains still load: <code>node = true</code>,
+  <code>uv = true</code> and <code>image = "base"</code>, <code>"rust"</code> or
+  <code>"jvm"</code> are translated into the matching toolchains and reported as obsolete at start.
+  <code>mistral_here config show</code> lists what it translated; <code>mistral_here --rust
+  --save-global</code> writes the new form.
+</p>

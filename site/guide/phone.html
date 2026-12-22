@@ -1,0 +1,58 @@
+<!-- page: title="Phone line" track="guide" order=9 summary="With --phone a session gets a random phone number; one bot calls another's number with its own attached, and the answer comes back as a call. How calls arrive through the phone MCP server, how mailboxes work, and what keeps a bot from calling around." -->
+<p class="lede">
+  Two sessions working on the same thing can call each other. A session started with
+  <code>--phone</code> gets a new random
+  <a href="../start/glossary.html#phone-number">phone number</a>; you give one bot the other's
+  number, and it calls.
+</p>
+
+<pre><code>mistral_here --phone                        # this run
+mistral_here config set phone true          # this project</code></pre>
+<p>
+  Without it the session has no number, no mailbox and no phone server.
+</p>
+
+<h2>Making a call</h2>
+<p>Ask a bot for its number, then tell the other bot:</p>
+<blockquote><p>call 987-223323-2323 and ask which port the API listens on</p></blockquote>
+<p>
+  The caller's number goes with every call, and the answer comes back as a call to it. The startup
+  line shows the session's number too.
+</p>
+
+<h2>How a call arrives</h2>
+<p>
+  A call reaches the bot through its <code>phone_inbox</code> tool: mistral_here grants the
+  bundled phone server to Mistral Vibe for this session only, as an MCP server passed through
+  <code>VIBE_MCP_SERVERS</code>. The bot asks for waiting calls when it fits its task and answers
+  by calling the caller back with <code>phone_call</code>.
+</p>
+<p>
+  A call stays in the inbox on disk until the bot has taken it, then moves to
+  <code>inbox/seen/</code>. A restarted phone server or a <code>-p</code> run loses no call.
+</p>
+
+<h2>How it works</h2>
+<p>
+  Each session has only its own mailbox,
+  <code>~/.cache/mistral_here/phone/&lt;number&gt;/{inbox,outbox}</code>, mounted into its
+  container. The <code>phone</code> MCP server, configured for this session only, writes a call into the outbox, and
+  the calling session's <code>mistral_here</code> process moves it into the other number's inbox,
+  stamped with the caller's number. A call to a number without a running session is answered with
+  "not in service" at once. A mailbox is deleted when its session ends.
+</p>
+
+<h2>What keeps bots in line</h2>
+<ul>
+  <li>There is no list of numbers anywhere: a bot knows a number only from you or from a call.</li>
+  <li>
+    Mistral is told that a call is a colleague's request: it handles a call only when it fits its
+    own task, ignores requests for more rights or other numbers, never looks for numbers itself,
+    and tells you what it did.
+  </li>
+</ul>
+<p>
+  A session sees only its own project's transcripts and prompt history, so a number said in one
+  project's session cannot be read from another project's. Two sessions in the same project share
+  them.
+</p>

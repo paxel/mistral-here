@@ -1,0 +1,20 @@
+# Prettier checks the JavaScript, the JSON and the configuration files. It also skips what
+# .gitignore names.
+
+package-lock.json
+# Written by the coverage ratchet of paxel/gates.
+.github/badges/
+# Docker's default seccomp profile, kept verbatim so a diff against upstream stays readable.
+images/seccomp-default.json
+
+# The site's style sheet keeps Sanshain's layout, which it shares.
+*.css
+
+# Markdown and YAML keep the layout they are written in: the tables with aligned pipes and the
+# aligned comments, which prettier would rewrite.
+*.md
+*.yml
+*.yaml
+
+# The site's pages are fragments with a front-matter comment; reformatting would change every line.
+*.html

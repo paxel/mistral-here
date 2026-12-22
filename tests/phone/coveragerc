@@ -1,0 +1,7 @@
+# coverage.py for the phone server's tests; run from the repository root (ci.yml, job phone).
+[run]
+branch = True
+include = images/phone-server.py
+# Paths relative to the repository root, as SonarQube Cloud resolves them.
+relative_files = True
+data_file = coverage/.coverage

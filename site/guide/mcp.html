@@ -1,0 +1,28 @@
+<!-- page: title="MCP servers" track="guide" order=6 summary="An MCP server sidesteps every shim, so none is inherited from the host configuration; a server is available only when granted with --mcp or mcp in the configuration." -->
+<p class="lede">
+  Every restriction in mistral_here is enforced against a process: the <code>git</code> wrapper,
+  the cloud shims, the packet filter. An MCP server sidesteps all of them, because its capability
+  arrives over a socket. So none is inherited; each is an explicit
+  <a href="../start/glossary.html#mcp-grant">grant</a>.
+</p>
+
+<h2>Why nothing is inherited</h2>
+<p>
+  A GitHub MCP server with a token can push while git mode is <code>ro</code>; a Kubernetes MCP
+  server ignores the <code>kubectl</code> shim. <code>mcpServers</code> is therefore not copied
+  from the host configuration.
+</p>
+
+<h2>Granting a server</h2>
+<pre><code>mistral_here --mcp github</code></pre>
+<pre><code>mcp = ["github", "sentry"]</code></pre>
+<p>
+  The name is the server's name in your host configuration. The servers granted for a run are
+  printed in the startup line, listed in <code>MISTRAL_HERE_SESSION_INFO</code> and named in the
+  system prompt.
+</p>
+<p>
+  Most MCP servers are started with <code>uvx</code> or <code>npx</code>; enable the
+  <code>uv</code> or <code>node</code> <a href="toolchains.html">toolchain</a> for them, and under
+  <code>--net allowlist</code> allow the hosts the server talks to.
+</p>

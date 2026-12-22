@@ -1,0 +1,55 @@
+# Dependency updates: one grouped pull request per ecosystem and week.
+# A release is proposed only after it has been out for 14 days (cooldown),
+# so early fixes are in; security updates are not held back.
+version: 2
+updates:
+  - package-ecosystem: "cargo"
+    directories: ["/", "/fuzz"]
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 14
+    groups:
+      cargo:
+        patterns: ["*"]
+  # The documentation site's lint and type-check tooling (package.json).
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 14
+    groups:
+      npm:
+        patterns: ["*"]
+  # coverage.py for the phone server's tests (tests/phone/requirements.txt).
+  - package-ecosystem: "pip"
+    directory: "/tests/phone"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 14
+    groups:
+      pip:
+        patterns: ["*"]
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 14
+    groups:
+      githubactions:
+        patterns: ["*"]
+    # The Rust toolchain pin is bumped on purpose, together with
+    # rust-toolchain.toml, never by a weekly update.
+    ignore:
+      - dependency-name: "dtolnay/rust-toolchain"
+  # The Debian digest in images/Dockerfile.base. The toolchain images start
+  # from the local base image and carry no digest.
+  - package-ecosystem: "docker"
+    directory: "/images"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 14

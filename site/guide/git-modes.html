@@ -1,0 +1,66 @@
+<!-- page: title="Git modes" track="guide" order=2 summary="ro mounts every .git read-only through the kernel, commit allows staging and local commits through a wrapper, full allows everything plus the ssh agent and gh; what each enforces and where its limits are." -->
+<p class="lede">
+  The <a href="../start/glossary.html#git-mode">git mode</a> decides what Mistral may do to your
+  repositories. The default, <code>ro</code>, is enforced by the kernel; the others widen it on
+  purpose.
+</p>
+
+<pre><code>mistral_here                               # ro: .git read-only, kernel enforced
+mistral_here --git commit                  # Mistral may git add and git commit, nothing else
+mistral_here --git full --ssh --gh         # unrestricted, ssh agent forwarded, GH_TOKEN passed
+mistral_yolo --git full --i-know           # yolo with full needs an explicit opt-in</code></pre>
+
+<h2>The three modes</h2>
+<table>
+  <thead>
+    <tr><th>Mode</th><th>Enforcement</th><th>What Mistral can do</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>ro</code> (default)</td>
+      <td>The kernel: <code>.git</code>, and the git directories of worktrees and submodules, bind-mounted read-only</td>
+      <td>Inspect: <code>status</code>, <code>diff</code>, <code>log</code>, <code>blame</code> and the like. Nothing that writes.</td>
+    </tr>
+    <tr>
+      <td><code>commit</code></td>
+      <td>A <code>git</code> wrapper in <code>PATH</code> with an allowlist</td>
+      <td>
+        Inspect, <code>add</code>, <code>rm</code>, <code>mv</code>, <code>commit</code>,
+        <code>restore</code>, <code>fetch</code>; read-only <code>branch</code>, <code>tag</code>,
+        <code>remote</code> and <code>config</code>. Denied: <code>push</code>,
+        <code>checkout</code>, <code>switch</code>, creating branches and tags, <code>reset</code>,
+        <code>rebase</code>, <code>merge</code>, <code>stash</code>, config writes.
+      </td>
+    </tr>
+    <tr>
+      <td><code>full</code></td>
+      <td>None</td>
+      <td>Everything. <code>--ssh</code> and <code>--gh</code> become available; <code>gh</code> is in the image and authenticated only here.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Guard rail or boundary</h2>
+<p>
+  <code>commit</code> is a guard rail, not a security boundary: a determined process can call
+  <code>/usr/bin/git</code> or write into <code>.git/</code> directly. Only <code>ro</code> is
+  airtight. The mode is printed at every start and stated to Mistral in the system prompt, so it
+  does not waste turns trying.
+</p>
+
+<h2>Credentials in full mode</h2>
+<ul>
+  <li><code>--ssh</code> forwards the host's ssh agent.</li>
+  <li>
+    <code>--gh</code> hands the host's <code>gh auth token</code> to the container as
+    <code>GH_TOKEN</code>, through a per-run <code>0600</code> env-file, never on the command line.
+    With the <a href="secrets.html">secrets sidecar</a> the container gets a placeholder instead.
+  </li>
+</ul>
+
+<h2>Subdirectories and nested repositories</h2>
+<p>
+  If the current directory is a subdirectory of a repository, the repository's <code>.git</code>
+  is outside the mount; Mistral sees plain files without git. Nested repositories below the current
+  directory are protected as well.
+</p>

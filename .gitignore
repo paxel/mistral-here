@@ -1,0 +1,7 @@
+/target
+/coverage
+node_modules/
+site-dist/
+test-results/
+playwright-report/
+__pycache__/

@@ -1,0 +1,68 @@
+<!-- page: title="Cloud modes" track="guide" order=3 summary="none mounts no credentials, ro mounts them behind shims that allow read verbs only, full allows everything; which credentials each toolchain mounts, and what twg needs." -->
+<p class="lede">
+  Installing <code>kubectl</code> is easy; deciding what a mounted kubeconfig means is not, because
+  no kernel feature protects a cluster. A read-only mount of <code>~/.kube/config</code> protects
+  the file, not the account. The <a href="../start/glossary.html#cloud-mode">cloud mode</a> makes
+  that decision explicit.
+</p>
+
+<pre><code>mistral_here --k8s                            # tools, no credentials
+mistral_here --k8s --cloud ro                 # ~/.kube mounted, read verbs only
+mistral_here --terraform --aws --cloud full   # unrestricted
+mistral_yolo --cloud full --i-know            # yolo with full needs the opt-in</code></pre>
+
+<h2>The three modes</h2>
+<table>
+  <thead>
+    <tr><th>Mode</th><th>Enforcement</th><th>What Mistral can do</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>none</code> (default)</td>
+      <td>No credentials are mounted</td>
+      <td>Write, render and validate: <code>helm template</code>, <code>kustomize build</code>, <code>terraform validate</code>, edit manifests and IaC. No live system is reachable.</td>
+    </tr>
+    <tr>
+      <td><code>ro</code></td>
+      <td>Shims at the front of <code>PATH</code> for <code>kubectl</code>, <code>helm</code>, <code>terraform</code>, <code>aws</code>, <code>gcloud</code>, <code>az</code> and <code>twg</code></td>
+      <td>Read verbs: <code>get</code>, <code>describe</code>, <code>logs</code>, <code>top</code>, <code>plan</code>, <code>template</code>, <code>list</code> and the like. Denied: every mutation, and <code>kubectl exec</code> and <code>port-forward</code>, which are arbitrary execution in a pod and a network bridge.</td>
+    </tr>
+    <tr>
+      <td><code>full</code></td>
+      <td>None</td>
+      <td>Everything, including destroying infrastructure.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Which credentials are mounted</h2>
+<p>
+  Credentials need no flags of their own. When the mode is not <code>none</code>, each enabled
+  toolchain mounts its own: <code>~/.kube</code> with <code>k8s</code>, <code>~/.aws</code> with
+  <code>aws</code>, <code>~/.config/gcloud</code> with <code>gcloud</code>, <code>~/.azure</code>
+  with <code>azure</code> and <code>~/.config/twg</code> with <code>twg</code>.
+</p>
+<p>
+  The mode is written by the root phase to <code>/etc/mistral_here/cloud_mode</code>, where the
+  sandbox user cannot change it, and stated in the system prompt.
+</p>
+
+<h2 id="twg">Atlassian twg</h2>
+<p>
+  twg's login reaches the container only when it is kept in twg's <code>file</code> storage
+  (<code>auth.conf</code>, the default). A login in the keychain
+  (<code>TWG_SECRET_STORE=keychain</code>) stays on the host; <code>twg auth storage</code> moves
+  it. Under <code>--net allowlist</code>, <code>--twg</code> allows Atlassian's API, login and CLI
+  hosts and Bitbucket's API; add your own site with
+  <code>--net-allow &lt;site&gt;.atlassian.net</code>. In <code>ro</code> mode the shim lets twg's
+  read commands through and denies its writes.
+</p>
+
+<h2>Guard rail, not boundary</h2>
+<p>
+  Like <code>commit</code> git mode, <code>ro</code> is a guard rail: the real binary can still be
+  called by its absolute path. Real enforcement belongs on the other side: a kubeconfig context
+  bound to a read-only service account, an IAM role with a read-only policy. What you get for free
+  is the audit trail: with <a href="network.html#recording">recording</a> on, every cloud API call
+  shows up in <code>mistral_here net last</code>.
+</p>

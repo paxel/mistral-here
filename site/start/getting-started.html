@@ -1,0 +1,73 @@
+<!-- page: title="Getting started" track="start" order=3 summary="Step by step from mistral_here init to a first session, a one-shot prompt, a toolchain, a git mode that lets Mistral commit, and a project configuration that remembers it." -->
+<p class="lede">
+  Ten minutes from an installed binary to a project that starts with the right
+  <a href="glossary.html#toolchain">toolchains</a> and <a href="glossary.html#git-mode">git mode</a>
+  every time. Install first if you have not: <a href="install.html">Install</a>.
+</p>
+
+<h2>1. Initialise once</h2>
+<pre><code>mistral_here init</code></pre>
+<p>
+  This writes <code>~/.config/mistral_here/config.toml</code> with comments, gets a Mistral token with
+  <code>vibe setup-token</code> and seeds the container home from your <code>~/.vibe</code>.
+  Run it once per machine.
+</p>
+
+<h2>2. Start a session</h2>
+<pre><code>cd ~/src/foo
+mistral_here</code></pre>
+<p>
+  The first start builds <code>mistral_here:base-u&lt;uid&gt;</code> and the Mistral layer, then
+  starts Mistral Vibe in the project. The startup line says what the session can do:
+</p>
+<pre><code>mistral_here: session 20260919-095014-8865 | image mistral_here:base-u1000-vibe | git ro (1 .git dir(s) read-only) | cloud none | net not recorded</code></pre>
+<p>
+  The project is mounted at the same path with your home replaced by the container home:
+  <code>/home/you/src/foo</code> becomes <code>/home/ni/src/foo</code>. Mistral's
+  <code>.git</code> is read-only; it edits files, you commit.
+</p>
+
+<h2>3. Pass arguments to Mistral</h2>
+<p>
+  Everything that is not a mistral_here flag goes to <code>vibe</code> unchanged:
+</p>
+<pre><code>mistral_here -p "summarize the failing tests"   # one-shot prompt
+mistral_here --resume                           # Mistral's own flags pass through
+mistral_here -- --help                          # Mistral's help; without -- it is mistral_here's</code></pre>
+
+<h2>4. Add a toolchain</h2>
+<pre><code>mistral_here --rust          # cargo, clippy, rustfmt, rust-analyzer; ~/.cargo mounted
+mistral_here --jvm --node    # any combination
+mistral_here toolchains      # what is available</code></pre>
+<p>
+  Each toolchain is one image layer, built once. See
+  <a href="../guide/toolchains.html">Toolchains and images</a>.
+</p>
+
+<h2>5. Let Mistral commit, if you want it to</h2>
+<pre><code>mistral_here --git commit</code></pre>
+<p>
+  Mistral may now stage and commit locally, nothing more: no push, no checkout, no reset.
+  <a href="../guide/git-modes.html">Git modes</a> has the details and <code>full</code>.
+</p>
+
+<h2>6. Make it the project's default</h2>
+<pre><code>mistral_here --rust --git commit --save</code></pre>
+<p>
+  <code>--save</code> writes the flags to <code>.mistral_here/config.toml</code>, so the next plain
+  <code>mistral_here</code> in this project starts the same way. The same file by hand:
+</p>
+<pre><code># .mistral_here/config.toml
+toolchains = ["rust"]
+git_mode = "commit"</code></pre>
+<p>
+  <code>--save-global</code> writes to the global file instead. Every key is in
+  <a href="../reference/configuration.html">Configuration</a>.
+</p>
+
+<h2>7. See what it talked to</h2>
+<pre><code>mistral_here --net-log      # record this session
+mistral_here net last       # hosts, connections and bytes of the last recorded session</code></pre>
+<p>
+  To restrict instead of record, see <a href="../guide/network.html">Network</a>.
+</p>

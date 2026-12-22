@@ -1,0 +1,125 @@
+<!-- page: title="Configuration" track="reference" order=2 summary="The global and the project config.toml, how they merge with each other and with flags, and every key: toolchains, the modes, mounts, env, caches, tls, updates and resources." -->
+<p class="lede">
+  Two TOML files: the global one and the project's. The project overrides the global file, flags
+  override both, and lists (<code>env</code>, <code>mounts</code>, <code>docker_args</code>) are
+  concatenated in that order.
+</p>
+
+<ul>
+  <li>Global: <code>~/.config/mistral_here/config.toml</code>, a commented template written by <code>init</code>.</li>
+  <li>Project: <code>.mistral_here/config.toml</code>.</li>
+</ul>
+
+<pre><code>toolchains = ["jvm", "node"]
+git_mode = "commit"
+env = ["MAVEN_OPTS=-Xmx2g", "SONAR_TOKEN"]
+
+[[mounts]]
+path = "~/company/certs"
+mode = "ro"
+
+[caches]
+isolated = false
+m2_exclude = ["settings.xml"]
+
+[tls]
+ca = "~/company/ca.pem"
+truststore = "~/company/certs/cacerts"</code></pre>
+
+<p>From the command line:</p>
+<pre><code>mistral_here config show                                 # merged view and effective values
+mistral_here config set git_mode commit                  # project
+mistral_here config set caches.isolated true --global
+mistral_here config set env '["EDITOR=nano","GITHUB_TOKEN"]'
+mistral_here --rust --git commit --save                  # the same from a run</code></pre>
+<p>
+  Ready-to-copy files are in
+  <a href="https://github.com/paxel/mistral-here/tree/summer/examples">examples/</a>: a minimal
+  project, a corporate setup and a multi-toolchain project.
+</p>
+
+<h2>Session</h2>
+<table>
+  <thead>
+    <tr><th>Key</th><th>Values</th><th>Meaning</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>toolchains</code></td><td>list of names</td><td>The <a href="../guide/toolchains.html">toolchains</a>, in any order.</td></tr>
+    <tr><td><code>image</code></td><td>image name</td><td>A local image of your own instead of the toolchain chain.</td></tr>
+    <tr><td><code>user</code></td><td>name</td><td>Container user name; default <code>ni</code>. Your host name gives identical paths inside.</td></tr>
+    <tr><td><code>git_mode</code></td><td><code>ro</code>, <code>commit</code>, <code>full</code></td><td><a href="../guide/git-modes.html">Git mode</a>.</td></tr>
+    <tr><td><code>ssh</code>, <code>gh</code></td><td><code>true</code>, <code>false</code></td><td>Forward the ssh agent; pass <code>GH_TOKEN</code>. <code>full</code> git mode only.</td></tr>
+    <tr><td><code>phone</code></td><td><code>true</code>, <code>false</code></td><td>A <a href="../guide/phone.html">phone line</a> to other sessions. Off by default.</td></tr>
+    <tr><td><code>phone_channels</code></td><td><code>true</code>, <code>false</code></td><td>Calls <a href="../guide/phone.html#ringing">ring</a> through Mistral Vibe's development channels. Implies <code>phone</code>.</td></tr>
+    <tr><td><code>cloud_mode</code></td><td><code>none</code>, <code>ro</code>, <code>full</code></td><td><a href="../guide/cloud-modes.html">Cloud mode</a>.</td></tr>
+    <tr><td><code>net_mode</code></td><td><code>full</code>, <code>allowlist</code></td><td><a href="../guide/network.html">Network mode</a>.</td></tr>
+    <tr><td><code>net_allow</code></td><td>list of hosts</td><td>Extra hosts under <code>allowlist</code>, subdomains included.</td></tr>
+    <tr><td><code>net_capture</code></td><td><code>true</code>, <code>false</code></td><td>Record each session's traffic.</td></tr>
+    <tr><td><code>net_retention_days</code></td><td>number</td><td>Days a recording is kept; default 90.</td></tr>
+    <tr><td><code>secrets</code></td><td><code>env</code>, <code>proxy</code></td><td><a href="../guide/secrets.html">Secrets mode</a>.</td></tr>
+    <tr><td><code>runtime</code></td><td><code>runc</code>, <code>kata</code></td><td><a href="../guide/kata.html">Container runtime</a>.</td></tr>
+    <tr><td><code>mcp</code></td><td>list of names</td><td>Granted <a href="../guide/mcp.html">MCP servers</a>.</td></tr>
+    <tr><td><code>env</code></td><td>list</td><td><code>KEY=VALUE</code> literals, or <code>KEY</code> passed through from the host.</td></tr>
+    <tr><td><code>docker_args</code></td><td>list</td><td>Raw <code>docker run</code> arguments.</td></tr>
+    <tr><td><code>memory</code></td><td><code>"8g"</code>, <code>"none"</code></td><td>Memory limit; default <code>8g</code>.</td></tr>
+    <tr><td><code>cpus</code></td><td>number</td><td>CPU limit; none by default.</td></tr>
+  </tbody>
+</table>
+
+<h2>Updates</h2>
+<table>
+  <thead>
+    <tr><th>Key</th><th>Values</th><th>Meaning</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>update_check</code></td><td><code>true</code>, <code>false</code></td><td>Check once a day for new releases of mistral_here and Mistral Vibe.</td></tr>
+    <tr><td><code>vibe_version</code></td><td><code>latest</code>, <code>stable</code>, a version</td><td>Follow a channel, or pin a Mistral Vibe version. See <a href="../start/updating.html">Updating</a>.</td></tr>
+  </tbody>
+</table>
+
+<h2><code>[[mounts]]</code></h2>
+<table>
+  <thead>
+    <tr><th>Key</th><th>Meaning</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>path</code></td><td>Host path; may start with <code>~</code>.</td></tr>
+    <tr><td><code>mode</code></td><td><code>ro</code> (default) or <code>rw</code>.</td></tr>
+    <tr><td><code>target</code></td><td>Container path; default is the host path with the home replaced.</td></tr>
+  </tbody>
+</table>
+
+<h2><code>[caches]</code></h2>
+<table>
+  <thead>
+    <tr><th>Key</th><th>Meaning</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>isolated</code></td><td><code>true</code>: private caches under <code>~/.config/mistral_here/cache</code> instead of the host's.</td></tr>
+    <tr><td><code>m2</code>, <code>gradle</code>, <code>cargo</code>, <code>npm</code>, <code>uv</code>, <code>pip</code>, <code>go</code>, <code>pub</code>, <code>conan</code>, <code>android</code></td><td>Another host path for that toolchain's cache.</td></tr>
+    <tr><td><code>m2_exclude</code>, <code>gradle_exclude</code></td><td>File names inside <code>~/.m2</code> or <code>~/.gradle</code> hidden behind an empty read-only file, such as <code>settings.xml</code> with credentials.</td></tr>
+  </tbody>
+</table>
+
+<h2><code>[tls]</code></h2>
+<table>
+  <thead>
+    <tr><th>Key</th><th>Meaning</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>ca</code></td><td>A company CA (PEM, one certificate or a chain) trusted by every client and every image build. See <a href="../guide/company-network.html">Company CA, proxy, registry</a>.</td></tr>
+    <tr><td><code>truststore</code></td><td>A JKS or PKCS12 trust store for the JVM, wired into <code>JAVA_TOOL_OPTIONS</code>; wins over <code>ca</code> for the JVM.</td></tr>
+    <tr><td><code>truststore_password</code></td><td>The trust store's password; default <code>changeit</code>.</td></tr>
+  </tbody>
+</table>
+
+<h2>Environment variables</h2>
+<table>
+  <thead>
+    <tr><th>Variable</th><th>Meaning</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>MISTRAL_HERE_DOCKER</code></td><td>The container CLI to call instead of <code>docker</code> (podman, nerdctl).</td></tr>
+    <tr><td><code>MISTRAL_HERE_NO_UPDATE_CHECK</code></td><td>Set to switch off both update checks.</td></tr>
+  </tbody>
+</table>

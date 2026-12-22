@@ -1,0 +1,59 @@
+<!-- page: title="What Mistral is told" track="reference" order=4 summary="MISTRAL_HERE_SESSION_INFO in the container, the paragraph appended to Mistral's system prompt for each mode, and the startup line." -->
+<p class="lede">
+  Mistral learns about its sandbox from two places: a JSON variable in its environment and a
+  paragraph appended to its system prompt. Everything else it reports about the sandbox comes from
+  its own probing; nothing is scripted.
+</p>
+
+<h2><code>MISTRAL_HERE_SESSION_INFO</code></h2>
+<p>Exported inside the container:</p>
+<pre><code>{"tool":"mistral_here","version":"0.9.1","session_id":"20260919-095014-8865",
+ "image":"mistral_here:base-u1000-vibe","toolchains":[],"mcp":[],
+ "git_mode":"ro","cloud_mode":"none","net_mode":"full","yolo":false,"user":"ni",
+ "cwd_host":"/home/you/src/foo","cwd":"/home/ni/src/foo",
+ "mounts":[{"host":"/home/you/src/foo","container":"/home/ni/src/foo","mode":"rw"},
+           {"host":"/home/you/src/foo/.git","container":"/home/ni/src/foo/.git","mode":"ro"}],
+ "net_capture":true,"ssh":false,"gh":false,"phone":"","secrets":"env"}</code></pre>
+
+<h2>The appended system prompt</h2>
+<p>
+  This paragraph is passed to <code>vibe</code> with <code>--append-system-prompt</code>, so
+  Mistral's own system prompt stays intact. <code>mistral_here --dry-run</code> shows it in full.
+  It always starts with:
+</p>
+<blockquote>
+  <p>
+    You are running inside a mistral_here Docker sandbox (session &lt;id&gt;). Container user
+    '&lt;user&gt;' has no sudo and no root. The host working directory &lt;host cwd&gt; is mounted
+    at &lt;container cwd&gt;; host home paths appear under /home/&lt;user&gt;. Only the mounted
+    paths listed in MISTRAL_HERE_SESSION_INFO exist here.
+  </p>
+</blockquote>
+<p>Then one sentence or more per setting:</p>
+<ul>
+  <li><strong>Toolchains</strong>: the enabled ones, or that only the base tools are there.</li>
+  <li>
+    <strong>Git mode</strong>: in <code>ro</code>, that committing, staging, checking out,
+    switching branches, stashing, resetting and pushing are impossible and must not be worked
+    around; in <code>commit</code>, what the wrapper allows and denies; in <code>full</code>, that
+    git is unrestricted.
+  </li>
+  <li>
+    <strong>Cloud mode</strong>: in <code>none</code>, that no live system is reachable; in
+    <code>ro</code>, that only read verbs run; in <code>full</code>, to be careful and confirm
+    destructive operations.
+  </li>
+  <li><strong>MCP</strong>: the granted servers, when there are any.</li>
+  <li><strong>Network</strong>: under <code>allowlist</code>, to report a refused host rather than look for another route; when recording, that traffic is recorded.</li>
+  <li><strong>Secrets</strong>: under <code>proxy</code>, that the tokens are placeholders and must not be read or routed around.</li>
+  <li><strong>Phone</strong>: the session's number and the rules for calls; see <a href="../guide/phone.html">Phone line</a>.</li>
+  <li><strong>Docker toolchain</strong>: what nested containers can reach and what is relaxed for them.</li>
+</ul>
+<p>The text lives in <code>src/session.rs</code> (<code>SessionInfo::system_prompt</code>).</p>
+
+<h2>The startup line</h2>
+<pre><code>mistral_here: session 20260919-095014-8865 | image mistral_here:base-u1000-vibe | git ro (1 .git dir(s) read-only) | cloud none | net not recorded</code></pre>
+<p>
+  It adds <code>| mcp …</code> for granted servers, <code>| secrets proxy</code> in proxy mode and
+  <code>| YOLO</code> under <code>mistral_yolo</code>.
+</p>

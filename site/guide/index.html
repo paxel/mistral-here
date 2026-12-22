@@ -1,0 +1,78 @@
+<!-- page: title="Guide" track="guide" order=0 summary="One page per topic: toolchains and images, the git, cloud and network modes, company networks, MCP servers, containers in the sandbox, Kata, the phone line and the secrets sidecar." -->
+<p class="lede">
+  One page per topic. Each says what the feature does, how to turn it on, how it is enforced and
+  where its limits are.
+</p>
+
+<ul class="cards">
+  <li>
+    <a class="card" href="toolchains.html">
+      <p class="eyebrow">Images</p>
+      <p class="card-title">Toolchains and images</p>
+      <p>The toolchains, their order, the image chain, your own Dockerfile layers.</p>
+    </a>
+  </li>
+  <li>
+    <a class="card" href="git-modes.html">
+      <p class="eyebrow">Restriction axis</p>
+      <p class="card-title">Git modes</p>
+      <p><code>ro</code>, <code>commit</code> and <code>full</code>: what each allows and how.</p>
+    </a>
+  </li>
+  <li>
+    <a class="card" href="cloud-modes.html">
+      <p class="eyebrow">Restriction axis</p>
+      <p class="card-title">Cloud modes</p>
+      <p>Credentials for kubectl, terraform, the cloud CLIs and twg, read-only or full.</p>
+    </a>
+  </li>
+  <li>
+    <a class="card" href="network.html">
+      <p class="eyebrow">Restriction axis</p>
+      <p class="card-title">Network</p>
+      <p>The egress allowlist, and the recording of what a session talked to.</p>
+    </a>
+  </li>
+  <li>
+    <a class="card" href="company-network.html">
+      <p class="eyebrow">Setup</p>
+      <p class="card-title">Company CA, proxy, registry</p>
+      <p>One line that makes TLS work behind a company proxy; private registries.</p>
+    </a>
+  </li>
+  <li>
+    <a class="card" href="mcp.html">
+      <p class="eyebrow">Grants</p>
+      <p class="card-title">MCP servers</p>
+      <p>Why nothing is inherited, and how to grant a server.</p>
+    </a>
+  </li>
+  <li>
+    <a class="card" href="containers.html">
+      <p class="eyebrow">Toolchain</p>
+      <p class="card-title">Containers in the sandbox</p>
+      <p>Rootless podman for <code>docker build</code>, <code>docker run</code> and testcontainers.</p>
+    </a>
+  </li>
+  <li>
+    <a class="card" href="kata.html">
+      <p class="eyebrow">Runtime</p>
+      <p class="card-title">Kata microVM runtime</p>
+      <p>The session in a microVM with its own kernel.</p>
+    </a>
+  </li>
+  <li>
+    <a class="card" href="phone.html">
+      <p class="eyebrow">Between sessions</p>
+      <p class="card-title">Phone line</p>
+      <p>Two bots on the same work call each other.</p>
+    </a>
+  </li>
+  <li>
+    <a class="card" href="secrets.html">
+      <p class="eyebrow">Restriction axis</p>
+      <p class="card-title">Secrets sidecar</p>
+      <p>Tokens in a sidecar, placeholders in the container.</p>
+    </a>
+  </li>
+</ul>

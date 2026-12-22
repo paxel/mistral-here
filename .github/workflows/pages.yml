@@ -1,0 +1,73 @@
+name: Pages
+
+# Builds the documentation site (site/ -> site-dist/) on every push to summer,
+# every pull request and every release tag; deploys it to GitHub Pages only
+# for release tags. Every build assembles every released version (each tag
+# that carries a site, under /vX.Y.Z/) plus the working tree at the root, so
+# a release whose docs no longer build fails on summer, not on release day.
+# Lint, type check and the site tests run in the TypeScript gate of ci.yml.
+#
+# One-time manual steps for the repository owner:
+#   1. Settings -> Pages -> Source: "GitHub Actions".
+#   2. Settings -> Environments -> github-pages -> Deployment branches and tags:
+#      allow tags matching "v*" (the deploy job runs only on those).
+
+on:
+  push:
+    branches: [summer]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: pages-build-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # every release tag is built, see scripts/build-site-all.js
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Build site, every released version and the working tree
+        run: node scripts/build-site-all.js --base "/${{ github.event.repository.name }}/"
+
+      - name: Check that the tag matches the Cargo.toml version
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          expected="v$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
+          if [ "$expected" != "$TAG" ]; then
+            echo "::error::Tag $TAG does not match Cargo.toml version ($expected); the site would describe the wrong release"
+            exit 1
+          fi
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site-dist
+
+  deploy:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: pages-deploy
+      cancel-in-progress: false
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

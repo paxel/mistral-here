@@ -1,0 +1,59 @@
+<!-- page: title="Why a sandbox" track="start" order=1 summary="What the container sees, what is enforced by the kernel and what by wrappers, how credentials stay out, and what persists between sessions." -->
+<p class="lede">
+  Mistral Vibe runs commands. mistral_here decides, before it starts, which files, credentials and
+  hosts those commands can reach, and enforces that from outside the
+  <a href="glossary.html#sandbox">sandbox</a>, where Mistral cannot change it.
+</p>
+
+<h2>The container sees only the project</h2>
+<p>
+  The current directory is mounted, together with the caches of the
+  <a href="../guide/toolchains.html">toolchains</a> you enable. Nothing else from your home is
+  visible unless you add it with <code>--mount</code> or <code>--mount-rw</code>. Host environment
+  variables are passed only when named with <code>--env</code>.
+</p>
+
+<h2>Git is enforced, not requested</h2>
+<p>
+  In the default <a href="../guide/git-modes.html">git mode</a>, <code>ro</code>, every
+  <code>.git</code> directory is bind-mounted read-only by the kernel. Mistral cannot commit, check
+  out, switch branches, stash, reset or push, whatever it decides to try. You review the diff and
+  commit on the host.
+</p>
+
+<h2>Credentials stay out</h2>
+<p>
+  Mistral logs in with a long-lived token made once with <code>vibe setup-token</code>. The ssh
+  agent and a <code>GH_TOKEN</code> from the host's <code>gh auth token</code> are passed only when
+  you ask for them in <code>full</code> git mode. Cloud credentials are mounted only in a
+  <a href="../guide/cloud-modes.html">cloud mode</a> other than <code>none</code>. With
+  <a href="../guide/secrets.html">the secrets sidecar</a> even the tokens that are passed stay
+  outside: the container holds placeholders.
+</p>
+
+<h2>The network is recorded, and can be restricted</h2>
+<p>
+  With <a href="../guide/network.html#recording">recording</a> on, a <code>tcpdump</code> owned by a
+  separate user captures the session's traffic; the sandbox user can neither stop it nor reach
+  earlier captures. Afterwards <code>mistral_here net last</code> shows which hosts were contacted,
+  how often and how much went each way. <code>--net allowlist</code> limits egress to the hosts the
+  toolchains and your configuration allow.
+</p>
+
+<h2>Non-root, no sudo</h2>
+<p>
+  The container user (default <code>ni</code>) is created with the uid and gid of the invoking host
+  user, so every file it writes is yours. The image chain is built per host user
+  (<code>mistral_here:base-u&lt;uid&gt;-…</code>), and the entrypoint refuses to start on a uid
+  mismatch. All capabilities except the few the root entrypoint needs are dropped, and
+  <code>no-new-privileges</code> is set.
+</p>
+
+<h2>Fresh containers, persistent state</h2>
+<p>
+  Each run is a new <code>--rm</code> container. Mistral's own state (<code>~/.vibe</code>:
+  sessions, memory, plugins) lives in <code>~/.config/mistral_here/home/</code> and persists. The
+  container's <code>/tmp</code> is <code>~/.cache/mistral_here/tmp/&lt;session&gt;</code> on the host
+  (<code>$XDG_CACHE_HOME</code> when set), on disk rather than in RAM, mode <code>0700</code>, and
+  deleted when the session ends.
+</p>

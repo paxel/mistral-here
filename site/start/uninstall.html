@@ -1,0 +1,18 @@
+<!-- page: title="Uninstall" track="start" order=5 summary="Remove the images, optionally the configuration with token, container home and logs, and the binary." -->
+<p class="lede">
+  Removing mistral_here is three steps: its images, optionally its configuration, then the binary
+  the way you installed it.
+</p>
+
+<pre><code>mistral_here uninstall            # removes the mistral_here:* images and container volumes
+mistral_here uninstall --purge    # also ~/.config/mistral_here (token, container home, logs)</code></pre>
+
+<p>Then the binary:</p>
+<pre><code>brew uninstall mistral-here       # Homebrew
+cargo uninstall mistral-here      # cargo install
+rm ~/.local/bin/mistral_here ~/.local/bin/mistral_yolo   # install.sh</code></pre>
+
+<p>
+  <code>--purge</code> deletes the container home and the per-project state, which hold Mistral's
+  sessions and memory from every sandboxed project. Without it they stay for a later reinstall.
+</p>

@@ -1,0 +1,135 @@
+name: CI
+
+# mistral-here's gates. The standard's part comes from paxel/gates: the OSV gate, the Rust gate
+# (format, lint set, clippy, tests, coverage ratchet), the TypeScript gate for the documentation
+# site's JavaScript (prettier, eslint, tsc, the site tests, coverage ratchet) and SonarQube
+# Cloud. The Docker
+# integration job and the phone server's job are mistral-here's own (docs/adr/0011-move-to-gates.md).
+# A branch gets its run through its pull request; a run per push as well would be the same
+# jobs twice, and SonarQube Cloud analyses only the default branch and pull requests.
+on:
+  push:
+    branches: [summer]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  # Known vulnerabilities and licences of every dependency, the image tools' pins included:
+  # osv-scanner decided by gates' osv_gate.py. What is accepted stands in osv-scanner.toml
+  # beside each lockfile.
+  vulns:
+    uses: paxel/gates/.github/workflows/vulns.yml@dbf6f6086174ef97fe465d3ffee31bf3985f5b81 # v1.4.1
+
+  rust:
+    uses: paxel/gates/.github/workflows/rust.yml@dbf6f6086174ef97fe465d3ffee31bf3985f5b81 # v1.4.1
+
+  # The documentation site is plain JavaScript, type-checked by tsc (checkJs). The part is named
+  # site: the gate's tests are the site tests, which measure the site build in scripts/.
+  ts:
+    uses: paxel/gates/.github/workflows/ts.yml@dbf6f6086174ef97fe465d3ffee31bf3985f5b81 # v1.4.1
+    with:
+      packages: site .
+
+  # The documentation site's browser script, site/assets/site.js, in Chromium against the built
+  # site (tests/ui/), with its coverage as part ui. Playwright builds and serves the site itself.
+  ui:
+    name: Site browser tests and the ui coverage floor
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Install Playwright browser
+        run: ./node_modules/.bin/playwright install chromium
+      - name: Site browser tests
+        env:
+          UI_COVERAGE: "1"
+        run: ./node_modules/.bin/playwright test
+      # Before the floor check, so that a run under the floor still leaves its measurement.
+      - name: Keep the coverage for SonarQube Cloud
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-ui
+          path: coverage/ui.lcov
+          if-no-files-found: error
+      - name: The ui part holds its floor
+        uses: paxel/gates/actions/ratchet@dbf6f6086174ef97fe465d3ffee31bf3985f5b81 # v1.4.1
+        with:
+          parts: ui
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+
+  # The phone line's MCP server, images/phone-server.py, under its unittest tests in tests/phone/
+  # with coverage.py (pinned by hash), as part phone. The runner's python3 is the interpreter.
+  phone:
+    name: Phone server tests and the phone coverage floor
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install coverage.py
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --require-hashes --only-binary :all: -r tests/phone/requirements.txt
+      - name: Phone server tests
+        run: |
+          mkdir -p coverage
+          "$RUNNER_TEMP/venv/bin/python" -m coverage run --rcfile=tests/phone/coveragerc -m unittest discover -s tests/phone
+          "$RUNNER_TEMP/venv/bin/python" -m coverage xml --rcfile=tests/phone/coveragerc -o coverage/phone.xml
+          "$RUNNER_TEMP/venv/bin/python" -m coverage lcov --rcfile=tests/phone/coveragerc -o coverage/phone.lcov
+      # Before the floor check, so that a run under the floor still leaves its measurement.
+      - name: Keep the coverage for SonarQube Cloud
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-phone
+          path: coverage/phone.xml
+          if-no-files-found: error
+      - name: The phone part holds its floor
+        uses: paxel/gates/actions/ratchet@dbf6f6086174ef97fe465d3ffee31bf3985f5b81 # v1.4.1
+        with:
+          parts: phone
+
+  # The real-image checks: the base and toolchain layers build on the runner's daemon, the
+  # entrypoint runs, rootless podman starts inside the sandbox (ADR 0010) and a mounted CA
+  # lands in the bundle (ADR 0009). The shared Rust gate has no Docker.
+  integration:
+    needs: rust
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Keep in sync with rust-toolchain.toml; toolchain bumps are deliberate, separate commits.
+      - uses: dtolnay/rust-toolchain@9522411a9bce8484da960823fc2f46e52f981f71 # 1.100.0 branch
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: docker version && uname -r
+      - run: sysctl kernel.apparmor_restrict_unprivileged_userns || true
+      - run: cargo test --locked --test integration -- --ignored --test-threads=1 docker_toolchain ca_is
+
+  # After the jobs that measure: it reads coverage/rust.lcov, coverage/site.lcov,
+  # coverage/ui.lcov and coverage/phone.xml from their artifacts (sonar-project.properties).
+  sonar:
+    needs: [rust, ts, ui, phone]
+    uses: paxel/gates/.github/workflows/sonar.yml@dbf6f6086174ef97fe465d3ffee31bf3985f5b81 # v1.4.1
+    secrets:
+      sonar-token: ${{ secrets.SQ_TOKEN }}

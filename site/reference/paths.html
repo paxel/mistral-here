@@ -1,0 +1,41 @@
+<!-- page: title="Paths" track="reference" order=3 summary="Where the project, the container home, /tmp, the phone mailbox and the mounts appear inside the container, and what mistral_here keeps on the host." -->
+<p class="lede">
+  Inside the container your home is replaced by the container user's home; everything else keeps
+  its path. On the host mistral_here keeps its files under <code>~/.config/mistral_here</code> and
+  <code>~/.cache/mistral_here</code>.
+</p>
+
+<h2>Inside the container</h2>
+<table>
+  <thead>
+    <tr><th>Path</th><th>What it is</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>The project's path, home replaced</td><td><code>/home/you/src/foo</code> becomes <code>/home/ni/src/foo</code>. Set <code>user = "you"</code> for identical paths; the image is rebuilt with that name.</td></tr>
+    <tr><td><code>/home/&lt;user&gt;</code></td><td>The <a href="../start/glossary.html#container-home">container home</a>, with Mistral's <code>~/.vibe</code>.</td></tr>
+    <tr><td><code>/tmp</code></td><td>The session's own directory on the host disk, deleted when the session ends.</td></tr>
+    <tr><td><code>/var/lib/mistral_here/phone/{inbox,outbox}</code></td><td>This session's <a href="../guide/phone.html">phone</a> mailbox.</td></tr>
+    <tr><td><code>/etc/mistral_here/</code></td><td>The restriction axes as written by the root phase; the sandbox user cannot change them.</td></tr>
+    <tr><td><code>--mount</code> paths</td><td>The host path with the home replaced, or the container path you gave after <code>:</code>.</td></tr>
+  </tbody>
+</table>
+
+<h2>On the host</h2>
+<table>
+  <thead>
+    <tr><th>Path</th><th>What it holds</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>~/.config/mistral_here/config.toml</code></td><td>The global configuration.</td></tr>
+    <tr><td><code>~/.config/mistral_here/Dockerfile</code></td><td>The user layer.</td></tr>
+    <tr><td><code>~/.config/mistral_here/home/</code></td><td>The container home: settings, memory, skills, plugins; shared by every project.</td></tr>
+    <tr><td><code>~/.config/mistral_here/state/&lt;project&gt;/</code></td><td>One project's part of <code>~/.vibe</code>, mode <code>0700</code>: transcripts (<code>projects/</code>), prompt history (<code>history.jsonl</code>), <code>file-history/</code>, <code>paste-cache/</code>, <code>shell-snapshots/</code>, <code>session-env/</code>. Mounted over the shared paths, so a session sees only its own project's.</td></tr>
+    <tr><td><code>~/.config/mistral_here/logs/net/</code></td><td>Network recordings and their summaries.</td></tr>
+    <tr><td><code>~/.config/mistral_here/cache/</code></td><td>Private caches with <code>caches.isolated = true</code>.</td></tr>
+    <tr><td><code>~/.config/mistral_here/update-check.json</code>, <code>vibe-version.json</code></td><td>The cached answers of the update checks.</td></tr>
+    <tr><td><code>~/.cache/mistral_here/tmp/&lt;session&gt;</code></td><td>A session's <code>/tmp</code>, mode <code>0700</code>.</td></tr>
+    <tr><td><code>~/.cache/mistral_here/phone/&lt;number&gt;/</code></td><td>A running session's phone mailbox.</td></tr>
+    <tr><td><code>.mistral_here/</code> in a project</td><td>The project's <code>config.toml</code> and <code>Dockerfile</code>.</td></tr>
+  </tbody>
+</table>
+<p><code>~/.cache</code> is <code>$XDG_CACHE_HOME</code> when that is set.</p>
