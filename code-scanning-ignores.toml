@@ -41,22 +41,22 @@ the missing approvers and stale-review dismissal, so it stays below maximal."""
 [[IgnoredAlerts]]
 tool = "Scorecard"
 rule = "MaintainedID"
-ignoreUntil = 2026-12-28
-reason = """The repository was created on 2026-09-19; Scorecard flags every repository younger \
-than 90 days, whatever its activity. The finding ends by itself on 2026-12-18, but Scorecard's \
-weekly scan (Monday 06:11) only clears it after the Security run of Monday 2026-12-21 (05:23), \
-so the acceptance lasts until the scan of 2026-12-21 has run."""
+ignoreUntil = 2027-03-23
+reason = """The repository was created on 2026-12-22; Scorecard flags every repository younger \
+than 90 days, whatever its activity. The finding ends by itself on 2027-03-22, but Scorecard's \
+weekly scan (Monday 06:11) only clears it after the Security run of Monday 2027-03-22 (05:23), \
+so the acceptance lasts until the scan of 2027-03-22 has run."""
 
 # The same young repository: Scorecard's SASTID counts only pull requests merged with SAST, and
-# the first commits went straight to summer. Same date as MaintainedID; by then pull requests
-# carry CodeQL and SonarQube Cloud.
+# the first commits went straight to summer. The weekly scan of Monday 2026-12-28 clears it
+# after the Security run, so the acceptance lasts until then.
 [[IgnoredAlerts]]
 tool = "Scorecard"
 rule = "SASTID"
-ignoreUntil = 2026-12-18
+ignoreUntil = 2026-12-29
 reason = """Scorecard counts only pull requests merged with SAST; the first commits of the \
-repository were pushed directly. CodeQL and SonarQube Cloud run on every push and pull \
-request, and the finding clears once changes arrive through pull requests."""
+repository were pushed directly to summer. CodeQL and SonarQube Cloud run on every push and \
+pull request, and the finding clears once changes arrive through pull requests."""
 
 # SonarQube Cloud's findings in images/ that are by design, false alarms or style (ADR 0011).
 
