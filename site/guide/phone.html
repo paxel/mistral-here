@@ -32,6 +32,31 @@ mistral_here config set phone true          # this project</code></pre>
   <code>inbox/seen/</code>. A restarted phone server or a <code>-p</code> run loses no call.
 </p>
 
+<h2 id="dispatcher">Dispatcher</h2>
+<pre><code>mistral_here --phone-dispatcher                     # this run, under the folder's name
+mistral_here --phone-dispatcher=test                # this run, under the name test
+mistral_here config set phone_dispatcher true       # this project</code></pre>
+<p>
+  Copying numbers gets tedious. A session started with <code>--phone-dispatcher</code> is listed
+  on the dispatcher under a name, and its bot can look up the other listed sessions with the
+  <code>phone_directory</code> tool. Then you say:
+</p>
+<blockquote><p>call the test bot and sync</p></blockquote>
+<p>
+  The name is the one given to the flag or to <code>phone_dispatcher</code>, otherwise the
+  project folder's, with everything except letters, digits, <code>.</code>, <code>_</code> and
+  <code>-</code> turned into <code>-</code>. When a running session already has the name, the
+  new one gets <code>-2</code>, <code>-3</code> and so on; the startup line shows
+  <code>phone N as NAME</code>. A name is freed when its session ends.
+</p>
+<p>
+  Only dispatcher sessions are listed, and only they can look anyone up: a session with just
+  <code>--phone</code> stays invisible and gets no directory. The bot calls only a bot you named
+  in this session, or one that called it, and never passes the directory on to a caller.
+  <code>--phone-dispatcher</code> implies <code>--phone</code>.
+</p>
+
+
 <h2>How it works</h2>
 <p>
   Each session has only its own mailbox,
