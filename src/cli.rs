@@ -378,7 +378,7 @@ pub enum Command {
 
 #[derive(Debug, Args)]
 pub struct InitArgs {
-    /// Use this MISTRAL_API_KEY instead of running `vibe --setup`.
+    /// Use this MISTRAL_API_KEY instead of the environment or `vibe --setup`.
     #[arg(long, value_name = "TOKEN")]
     pub token: Option<String>,
     /// Read the token from stdin.

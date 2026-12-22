@@ -1,16 +1,24 @@
-<!-- page: title="What's new" track="start" order=6 summary="What 0.1.0 is: the first mistral-here release, the claude-here sandbox ported to Mistral Vibe." -->
+<!-- page: title="What's new" track="start" order=6 summary="What 0.2.0 changes: the init token flow and dependency bumps; 0.1.0 was the first mistral-here release." -->
 <p class="lede">
-  0.1.0 is the first mistral-here release: the claude-here sandbox, ported from Claude Code to
-  Mistral Vibe. This page is the short version of the
+  0.2.0 fixes the <code>init</code> token flow and bumps dependencies. 0.1.0 was the first
+  mistral-here release: the claude-here sandbox, ported from Claude Code to Mistral Vibe.
+  This page is the short version of the
   <a href="https://github.com/paxel/mistral-here/blob/summer/CHANGELOG.md">changelog</a>.
 </p>
 
-<h2>Added</h2>
+<h2>Fixed</h2>
 <ul>
   <li>
-    <strong>The whole sandbox, on Mistral Vibe</strong>: <code>mistral_here</code> runs
-    <code>vibe</code> in a project-scoped Docker container with git modes, cloud modes, egress
-    allowlist and recording, toolchain layers, the secrets sidecar, kata microVMs, the phone
-    line and per-session MCP grants. See <a href="../guide/index.html">the guide</a>.
+    <strong><code>init</code> token flow</strong>: <code>vibe --setup</code> is a browser sign-in
+    and prints no API key; <code>init</code> now says so and uses a <code>MISTRAL_API_KEY</code>
+    from the environment when one is set.
+  </li>
+</ul>
+
+<h2>Changed</h2>
+<ul>
+  <li>
+    <strong>Dependencies</strong>: cargo group (rustls et al.), typescript, coverage and
+    actions/setup-node bumped; the deprecated rustls provider call is replaced.
   </li>
 </ul>

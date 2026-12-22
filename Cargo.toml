@@ -1,6 +1,6 @@
 [package]
 name = "mistral-here"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 description = "Run Mistral Vibe inside a project-scoped Docker sandbox with enforced git modes and network capture"
 license = "MIT"
@@ -31,14 +31,14 @@ comfy-table = "8.0.0"
 hex = "0.4.3"
 nix = { version = "0.32", default-features = false, features = ["socket", "net"] }
 rcgen = { version = "0.14", default-features = false, features = ["ring", "pem"] }
-rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
 rustls-native-certs = "0.8"
 rustls-pki-types = "1"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.151"
 sha2 = "0.11.0"
 tokio = { version = "1", features = ["rt-multi-thread", "net", "io-util", "macros", "time"] }
-tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["aws_lc_rs", "tls12"] }
 toml = "1.1.6"
 
 [dev-dependencies]
