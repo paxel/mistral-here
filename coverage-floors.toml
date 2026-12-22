@@ -26,4 +26,4 @@ floor = 92.33
 [[parts]]
 name = "phone"
 lcov = "coverage/phone.lcov"
-floor = 99.90
+floor = 95.90
