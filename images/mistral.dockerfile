@@ -18,7 +18,7 @@ USER ${MH_USER}
 RUN set -eu \
  && version="${VIBE_VERSION}" \
  && case "${version}" in \
-      latest|stable) version="$(curl -fsSL --max-time 15 --retry 3 https://pypi.org/pypi/mistral-vibe/json | jq -r '.info.version')" ;; \
+      latest|stable) version="$(curl -fsSL --proto =https --tlsv1.2 --max-time 15 --retry 3 https://pypi.org/pypi/mistral-vibe/json | jq -r '.info.version')" ;; \
     esac \
  && echo "${version}" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+' \
  && tries=0 \
