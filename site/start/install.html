@@ -53,7 +53,8 @@ cargo install --git https://github.com/paxel/mistral-here</code></pre>
 <pre><code>mistral_here init</code></pre>
 <p>
   <code>init</code> creates <code>~/.config/mistral_here/</code> (configuration, user Dockerfile,
-  container home), runs <code>vibe --setup</code>, seeds the container home from your host
+  container home), obtains a <code>MISTRAL_API_KEY</code> (from the environment, or by asking after
+  <code>vibe --setup</code>; the browser sign-in itself prints no key), seeds the container home from your host
   <code>~/.vibe</code> (<code>config.toml</code>, <code>skills/</code>, <code>agents/</code>,
   <code>prompts/</code>, <code>config.d/</code>), installs fish completions and offers to add
   <code>.mistral_here/</code> to your global git ignore. The first <code>mistral_here</code> builds
