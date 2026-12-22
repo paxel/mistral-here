@@ -43,10 +43,12 @@ jobs:
 
   gate:
     needs: version
-    uses: paxel/gates/.github/workflows/release-gate.yml@dbf6f6086174ef97fe465d3ffee31bf3985f5b81 # v1.4.1
+    uses: paxel/gates/.github/workflows/release-gate.yml@5933c5f4ec6466db19d5531f8fc34b34dbab698e # v1.6.1
     permissions:
       contents: read
       security-events: read
+      pull-requests: read
+      checks: read
     with:
       version: ${{ needs.version.outputs.version }}
     secrets:
@@ -62,7 +64,7 @@ jobs:
         with:
           persist-credentials: false
       # Keep in sync with rust-toolchain.toml; toolchain bumps are deliberate, separate commits.
-      - uses: dtolnay/rust-toolchain@9522411a9bce8484da960823fc2f46e52f981f71 # 1.100.0 branch
+      - uses: dtolnay/rust-toolchain@be52e43a62bf64eb2a436df752ae83cd2f34e88b # 1.100.1 branch
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -93,7 +95,7 @@ jobs:
         with:
           persist-credentials: false
       # Keep in sync with rust-toolchain.toml; toolchain bumps are deliberate, separate commits.
-      - uses: dtolnay/rust-toolchain@9522411a9bce8484da960823fc2f46e52f981f71 # 1.100.0 branch
+      - uses: dtolnay/rust-toolchain@be52e43a62bf64eb2a436df752ae83cd2f34e88b # 1.100.1 branch
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: cargo test --locked --test integration -- --ignored --test-threads=1 docker_toolchain ca_is
 
@@ -117,7 +119,7 @@ jobs:
         with:
           persist-credentials: false
       # Keep in sync with rust-toolchain.toml; toolchain bumps are deliberate, separate commits.
-      - uses: dtolnay/rust-toolchain@9522411a9bce8484da960823fc2f46e52f981f71 # 1.100.0 branch
+      - uses: dtolnay/rust-toolchain@be52e43a62bf64eb2a436df752ae83cd2f34e88b # 1.100.1 branch
         with:
           targets: ${{ matrix.target }}
       - if: contains(matrix.target, 'musl')
@@ -153,7 +155,7 @@ jobs:
   # bundle as a file of its own, for verification without GitHub's API.
   provenance:
     needs: [build, installer]
-    uses: paxel/gates/.github/workflows/provenance.yml@dbf6f6086174ef97fe465d3ffee31bf3985f5b81 # v1.4.1
+    uses: paxel/gates/.github/workflows/provenance.yml@5933c5f4ec6466db19d5531f8fc34b34dbab698e # v1.6.1
     permissions:
       contents: read
       id-token: write

@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   fuzz:
-    uses: paxel/gates/.github/workflows/fuzz.yml@dbf6f6086174ef97fe465d3ffee31bf3985f5b81 # v1.4.1
+    uses: paxel/gates/.github/workflows/fuzz.yml@5933c5f4ec6466db19d5531f8fc34b34dbab698e # v1.6.1
     with:
       stack: rust
       # A fuzzer finds more the longer it runs: a quarter of an hour per target.

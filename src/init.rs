@@ -21,6 +21,7 @@ pub const CONFIG_TEMPLATE: &str = "\
 # toolchains = [\"rust\"]        # see `mistral_here toolchains`; any combination
 # (`node = true`, `uv = true` and `image = \"rust\"|\"jvm\"|\"base\"` still load and
 #  are translated into toolchains, with a note at start)
+# jdk = 21                      # JDK of the jvm toolchain: 21, 25 or 27
 # image = \"my/dev:latest\"     # custom local image instead of the toolchain chain
 # user = \"ni\"                 # container user name; set to your host user for identical paths
 # git_mode = \"ro\"             # ro | commit | full

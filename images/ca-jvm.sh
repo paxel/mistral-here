@@ -2,13 +2,13 @@
 # Import every certificate of a PEM file into the JDK's own trust store
 # (ADR 0009). `keytool -importcert` reads only the first certificate of a
 # file, so the file is split and each certificate gets an alias of its own:
-# mistral_here-1, mistral_here-2, ... An alias that exists already (from the jvm
+# mistral_mmmmhere-1, mistral_mmmmhere-2, ... An alias that exists already (from the jvm
 # layer build, or from an earlier session) is replaced.
 #   ca-jvm.sh <pem> [keytool]
 # Exits 0 without doing anything when there is no keytool.
 set -eu
 pem="$1"
-keytool="${2:-/opt/graalvm/bin/keytool}"
+keytool="${2:-/opt/jdk/bin/keytool}"
 [ -x "${keytool}" ] || exit 0
 tmp="$(mktemp -d)"
 trap 'rm -rf "${tmp}"' EXIT

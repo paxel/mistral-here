@@ -381,8 +381,10 @@ pub mod fake {
     use std::fs;
     use std::os::unix::fs::PermissionsExt;
     use std::path::{Path, PathBuf};
+    use std::process::Command;
+    use std::time::Duration;
 
-    use anyhow::Result;
+    use anyhow::{Result, bail};
 
     use super::Docker;
 
@@ -425,6 +427,26 @@ case "$1" in
 esac
 "#;
 
+    /// A child that another test forks while the script is still open for
+    /// writing holds that file descriptor until its own exec, and running the
+    /// script meanwhile fails with "Text file busy". Once one run gets
+    /// through, no such descriptor is left.
+    fn wait_until_executable(bin: &Path) -> Result<()> {
+        const TEXT_FILE_BUSY: i32 = 26;
+        for _ in 0..200 {
+            match Command::new(bin).arg("probe").output() {
+                Err(e) if e.raw_os_error() == Some(TEXT_FILE_BUSY) => {
+                    std::thread::sleep(Duration::from_millis(5));
+                }
+                result => {
+                    result?;
+                    return Ok(());
+                }
+            }
+        }
+        bail!("{} stayed busy", bin.display())
+    }
+
     pub struct FakeDocker {
         pub dir: tempfile::TempDir,
         pub docker: Docker,
@@ -438,6 +460,8 @@ esac
             let text = SCRIPT.replace("__STATE__", &dir.path().display().to_string());
             fs::write(&bin, text)?;
             fs::set_permissions(&bin, fs::Permissions::from_mode(0o755))?;
+            wait_until_executable(&bin)?;
+            fs::remove_file(dir.path().join("calls"))?;
             let docker = Docker {
                 binary: bin.display().to_string(),
             };

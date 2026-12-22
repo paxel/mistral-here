@@ -10,7 +10,7 @@
 # starts from the same image; Dependabot proposes the next digest. The
 # `apt-get upgrade` below brings that image's packages up to date, so a
 # rebuild (`update --base`) still picks up Debian's security fixes.
-FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2
+FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
 
 ARG MH_USER=ni
 ARG MH_UID=1000
@@ -56,12 +56,15 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 # TLS-intercepting proxy. pip reads /etc/pip.conf; npm reads
 # NODE_EXTRA_CA_CERTS, which the build argument sets to the bundle only with a
 # CA and leaves empty (ignored by Node) without one. Without the secret this
-# step changes nothing.
+# step changes nothing. A secret's content is not part of the build cache key,
+# so MH_CA_SHA256 carries it: the step reruns when the CA changes or goes away.
 ARG MH_CA_BUNDLE=
+ARG MH_CA_SHA256=
 ENV NODE_EXTRA_CA_CERTS=${MH_CA_BUNDLE}
 RUN --mount=type=secret,id=mistral_here_ca \
     if [ -s /run/secrets/mistral_here_ca ]; then \
-      install -m 644 /run/secrets/mistral_here_ca /usr/local/share/ca-certificates/mistral_here.crt \
+      echo "${MH_CA_SHA256}  /run/secrets/mistral_here_ca" | sha256sum -c - \
+   && install -m 644 /run/secrets/mistral_here_ca /usr/local/share/ca-certificates/mistral_here.crt \
    && update-ca-certificates \
    && printf '[global]\ncert = /etc/ssl/certs/ca-certificates.crt\n' > /etc/pip.conf; \
     fi

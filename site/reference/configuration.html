@@ -45,12 +45,14 @@ mistral_here --rust --git commit --save                  # the same from a run</
   </thead>
   <tbody>
     <tr><td><code>toolchains</code></td><td>list of names</td><td>The <a href="../guide/toolchains.html">toolchains</a>, in any order.</td></tr>
+    <tr><td><code>jdk</code></td><td><code>21</code>, <code>25</code>, <code>27</code></td><td>The <a href="../guide/toolchains.html#jdk">JDK</a> of the jvm toolchain; default <code>21</code>. Ignored with a note when jvm is off.</td></tr>
     <tr><td><code>image</code></td><td>image name</td><td>A local image of your own instead of the toolchain chain.</td></tr>
     <tr><td><code>user</code></td><td>name</td><td>Container user name; default <code>ni</code>. Your host name gives identical paths inside.</td></tr>
     <tr><td><code>git_mode</code></td><td><code>ro</code>, <code>commit</code>, <code>full</code></td><td><a href="../guide/git-modes.html">Git mode</a>.</td></tr>
     <tr><td><code>ssh</code>, <code>gh</code></td><td><code>true</code>, <code>false</code></td><td>Forward the ssh agent; pass <code>GH_TOKEN</code>. <code>full</code> git mode only.</td></tr>
     <tr><td><code>phone</code></td><td><code>true</code>, <code>false</code></td><td>A <a href="../guide/phone.html">phone line</a> to other sessions. Off by default.</td></tr>
     <tr><td><code>phone_channels</code></td><td><code>true</code>, <code>false</code></td><td>Calls <a href="../guide/phone.html#ringing">ring</a> through Mistral Vibe's development channels. Implies <code>phone</code>.</td></tr>
+    <tr><td><code>phone_dispatcher</code></td><td><code>true</code>, <code>false</code>, a name</td><td>The session is listed on the phone <a href="../guide/phone.html#dispatcher">dispatcher</a>, under the name or the project folder's, and can look up the others. Implies <code>phone</code>.</td></tr>
     <tr><td><code>cloud_mode</code></td><td><code>none</code>, <code>ro</code>, <code>full</code></td><td><a href="../guide/cloud-modes.html">Cloud mode</a>.</td></tr>
     <tr><td><code>net_mode</code></td><td><code>full</code>, <code>allowlist</code></td><td><a href="../guide/network.html">Network mode</a>.</td></tr>
     <tr><td><code>net_allow</code></td><td>list of hosts</td><td>Extra hosts under <code>allowlist</code>, subdomains included.</td></tr>

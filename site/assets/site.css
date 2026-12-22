@@ -239,14 +239,18 @@ hr {
   margin: 0 0 1.25rem;
 }
 
+/* A table fills the column and wraps its cells; it grows past the column, and its
+   .table-wrap scrolls, only when its columns cannot keep their minimum width. */
 table {
   border-collapse: collapse;
-  width: 100%;
+  width: auto;
+  min-width: 100%;
   font-size: 0.95rem;
 }
 
 th,
 td {
+  min-width: 12ch;
   text-align: left;
   padding: 0.5rem 0.75rem;
   border-bottom: 1px solid var(--rule);
@@ -802,7 +806,6 @@ h3 code,
   grid-template-areas: "sidebar content toc";
   column-gap: 2.5rem;
   width: 100%;
-  max-width: 1440px;
   margin: 0 auto;
   padding-left: var(--gutter-l);
   padding-right: var(--gutter-r);
@@ -863,8 +866,13 @@ h3 code,
 .content {
   grid-area: content;
   min-width: 0;
-  max-width: var(--measure);
   padding: 2rem 0 4rem;
+}
+
+/* The column takes the window's width for tables, code and images; text keeps its
+   reading width. */
+.content :is(h1, h2, h3, h4, p, ul, ol, dl, blockquote) {
+  max-width: var(--measure);
 }
 
 .content:focus {

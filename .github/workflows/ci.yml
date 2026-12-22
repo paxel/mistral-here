@@ -27,15 +27,15 @@ jobs:
   # osv-scanner decided by gates' osv_gate.py. What is accepted stands in osv-scanner.toml
   # beside each lockfile.
   vulns:
-    uses: paxel/gates/.github/workflows/vulns.yml@dbf6f6086174ef97fe465d3ffee31bf3985f5b81 # v1.4.1
+    uses: paxel/gates/.github/workflows/vulns.yml@5933c5f4ec6466db19d5531f8fc34b34dbab698e # v1.6.1
 
   rust:
-    uses: paxel/gates/.github/workflows/rust.yml@dbf6f6086174ef97fe465d3ffee31bf3985f5b81 # v1.4.1
+    uses: paxel/gates/.github/workflows/rust.yml@5933c5f4ec6466db19d5531f8fc34b34dbab698e # v1.6.1
 
   # The documentation site is plain JavaScript, type-checked by tsc (checkJs). The part is named
   # site: the gate's tests are the site tests, which measure the site build in scripts/.
   ts:
-    uses: paxel/gates/.github/workflows/ts.yml@dbf6f6086174ef97fe465d3ffee31bf3985f5b81 # v1.4.1
+    uses: paxel/gates/.github/workflows/ts.yml@5933c5f4ec6466db19d5531f8fc34b34dbab698e # v1.6.1
     with:
       packages: site .
 
@@ -67,7 +67,7 @@ jobs:
           path: coverage/ui.lcov
           if-no-files-found: error
       - name: The ui part holds its floor
-        uses: paxel/gates/actions/ratchet@dbf6f6086174ef97fe465d3ffee31bf3985f5b81 # v1.4.1
+        uses: paxel/gates/actions/ratchet@5933c5f4ec6466db19d5531f8fc34b34dbab698e # v1.6.1
         with:
           parts: ui
       - name: Upload Playwright report on failure
@@ -105,7 +105,7 @@ jobs:
           path: coverage/phone.xml
           if-no-files-found: error
       - name: The phone part holds its floor
-        uses: paxel/gates/actions/ratchet@dbf6f6086174ef97fe465d3ffee31bf3985f5b81 # v1.4.1
+        uses: paxel/gates/actions/ratchet@5933c5f4ec6466db19d5531f8fc34b34dbab698e # v1.6.1
         with:
           parts: phone
 
@@ -120,7 +120,7 @@ jobs:
         with:
           persist-credentials: false
       # Keep in sync with rust-toolchain.toml; toolchain bumps are deliberate, separate commits.
-      - uses: dtolnay/rust-toolchain@9522411a9bce8484da960823fc2f46e52f981f71 # 1.100.0 branch
+      - uses: dtolnay/rust-toolchain@be52e43a62bf64eb2a436df752ae83cd2f34e88b # 1.100.1 branch
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: docker version && uname -r
       - run: sysctl kernel.apparmor_restrict_unprivileged_userns || true
@@ -130,6 +130,6 @@ jobs:
   # coverage/ui.lcov and coverage/phone.xml from their artifacts (sonar-project.properties).
   sonar:
     needs: [rust, ts, ui, phone]
-    uses: paxel/gates/.github/workflows/sonar.yml@dbf6f6086174ef97fe465d3ffee31bf3985f5b81 # v1.4.1
+    uses: paxel/gates/.github/workflows/sonar.yml@5933c5f4ec6466db19d5531f8fc34b34dbab698e # v1.6.1
     secrets:
       sonar-token: ${{ secrets.SQ_TOKEN }}

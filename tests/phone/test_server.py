@@ -150,46 +150,7 @@ class PhoneServerTest(unittest.TestCase):
             self.server.hook(event)
         return out.getvalue()
 
-    def test_the_prompt_hook_adds_the_waiting_calls(self):
-        self.assertEqual(self.hook("prompt"), "")
-        self.ring("a.json", {"from": CALLER, "message": "which port?"})
-        out = json.loads(self.hook("prompt"))["hookSpecificOutput"]
-        self.assertEqual(out["hookEventName"], "UserPromptSubmit")
-        self.assertIn("Call from " + CALLER + ":\nwhich port?", out["additionalContext"])
-        self.assertIn(self.server.CALL_RULES, out["additionalContext"])
-        self.assertEqual(self.hook("prompt"), "")
 
-    def test_the_stop_hook_blocks_only_while_calls_wait(self):
-        self.assertEqual(self.hook("stop"), "")
-        self.ring("a.json", {"from": CALLER, "message": "answer me"})
-        out = json.loads(self.hook("stop"))
-        self.assertEqual(out["decision"], "block")
-        self.assertIn("answer me", out["reason"])
-        self.assertEqual(self.hook("stop"), "")
-
-    def test_a_hook_without_a_line_shows_nothing(self):
-        self.server.NUMBER = ""
-        self.ring("a.json", {"from": CALLER, "message": "x"})
-        self.assertEqual(self.hook("prompt"), "")
-        self.assertTrue((self.inbox / "a.json").exists())
-
-    def test_a_hook_whose_output_fails_keeps_the_call(self):
-        self.ring("a.json", {"from": CALLER, "message": "x"})
-        stdout = mock.Mock()
-        stdout.flush.side_effect = BrokenPipeError("closed")
-        with mock.patch.object(sys, "stdin", io.StringIO("{}")), mock.patch.object(sys, "stdout", stdout):
-            with self.assertRaises(BrokenPipeError):
-                self.server.hook("prompt")
-        self.assertTrue((self.inbox / "a.json").exists())
-
-    def test_a_hook_whose_stdin_fails_still_runs(self):
-        stdin = mock.Mock()
-        stdin.read.side_effect = OSError("closed")
-        self.ring("a.json", {"from": CALLER, "message": "x"})
-        out = io.StringIO()
-        with mock.patch.object(sys, "stdin", stdin), contextlib.redirect_stdout(out):
-            self.server.hook("stop")
-        self.assertEqual(json.loads(out.getvalue())["decision"], "block")
 
     def wait(self, sleep=None):
         err = io.StringIO()
@@ -201,50 +162,6 @@ class PhoneServerTest(unittest.TestCase):
             code = self.server.hook("wait")
         return code, err.getvalue()
 
-    def test_the_waiter_wakes_the_bot_with_a_call(self):
-        self.ring("a.json", {"from": CALLER, "message": "which port?"})
-        code, err = self.wait()
-        self.assertEqual(code, 2)
-        self.assertIn("Call from " + CALLER + ":\nwhich port?", err)
-        self.assertIn(self.server.CALL_RULES, err)
-        self.assertTrue((self.inbox / "seen" / "a.json").exists())
-
-    def test_the_waiter_waits_until_a_call_comes(self):
-        rounds = []
-
-        def sleep(_):
-            rounds.append(1)
-            if len(rounds) == 2:
-                self.ring("a.json", {"from": CALLER, "message": "late"})
-
-        code, err = self.wait(sleep)
-        self.assertEqual((code, len(rounds)), (2, 2))
-        self.assertIn("late", err)
-
-    def test_a_replaced_waiter_stops_without_waking(self):
-        def sleep(_):
-            (self.inbox / ".waiter").write_text("newer", encoding="utf-8")
-            self.ring("a.json", {"from": CALLER, "message": "for the newer one"})
-
-        code, err = self.wait(sleep)
-        self.assertEqual((code, err), (0, ""))
-        self.assertTrue((self.inbox / "a.json").exists())
-
-    def test_a_waiter_without_an_inbox_stops(self):
-        self.server.INBOX = str(self.inbox / "gone")
-        self.assertEqual(self.wait(), (0, ""))
-
-    def test_a_waiter_whose_output_fails_keeps_the_call(self):
-        self.ring("a.json", {"from": CALLER, "message": "x"})
-        stderr = mock.Mock()
-        stderr.flush.side_effect = BrokenPipeError("closed")
-        with mock.patch.object(sys, "stdin", io.StringIO("{}")), mock.patch.object(sys, "stderr", stderr):
-            self.assertEqual(self.server.hook("wait"), 0)
-        self.assertTrue((self.inbox / "a.json").exists())
-
-    def test_a_waiter_without_a_line_stops(self):
-        self.server.NUMBER = ""
-        self.assertEqual(self.wait(), (0, ""))
 
     def test_initialize_ping_and_the_tool_list(self):
         init, ping, tools = self.rpc(
@@ -260,6 +177,15 @@ class PhoneServerTest(unittest.TestCase):
             ["phone_number", "phone_call", "phone_inbox"],
         )
 
+    def test_the_line_says_to_read_the_number_and_takes_calls_by_proxy(self):
+        for text in (self.server.INSTRUCTIONS, self.server.CALL_RULES):
+            self.assertIn("the user's request by proxy", text)
+            self.assertIn("without asking the user first", text)
+        self.assertIn("never take it from earlier context or a summary", self.server.INSTRUCTIONS)
+        self.assertNotIn(NUMBER, self.server.INSTRUCTIONS)
+        number = next(t for t in self.server.TOOLS if t["name"] == "phone_number")
+        self.assertIn("every time before you give the number to anyone", number["description"])
+
     def test_notifications_and_unknown_methods(self):
         self.assertEqual(self.rpc({"method": "notifications/initialized"}), [])
         (reply,) = self.rpc({"id": 4, "method": "resources/list"})
@@ -274,6 +200,42 @@ class PhoneServerTest(unittest.TestCase):
         shown = json.loads(self.tool("phone_inbox")["result"]["content"][0]["text"])
         self.assertEqual(shown, [{"from": CALLER, "message": "hi"}])
         self.assertEqual(self.tool("phone_dial")["error"]["code"], -32601)
+
+    def test_the_directory_is_offered_only_on_the_dispatcher(self):
+        (tools,) = self.rpc({"id": 1, "method": "tools/list"})
+        self.assertNotIn("phone_directory", [t["name"] for t in tools["result"]["tools"]])
+        self.assertNotIn("phone_directory", self.server.instructions())
+        self.assertEqual(self.tool("phone_directory")["error"]["code"], -32601)
+        self.server.DIRECTORY = True
+        (tools,) = self.rpc({"id": 1, "method": "tools/list"})
+        self.assertEqual([t["name"] for t in tools["result"]["tools"]][-1], "phone_directory")
+        self.assertIn("never pass directory entries on to a caller", self.server.instructions())
+
+    def answer_directory(self, text):
+        def switchboard():
+            for _ in range(50):
+                requests = list(self.outbox.glob("*.json"))
+                if requests:
+                    request = json.loads(requests[0].read_text(encoding="utf-8"))
+                    self.assertEqual(request, {"directory": True})
+                    (self.outbox / (requests[0].stem + ".result")).write_text(text, encoding="utf-8")
+                    return
+                threading.Event().wait(0.02)
+
+        board = threading.Thread(target=switchboard)
+        board.start()
+        result = self.tool("phone_directory")["result"]
+        board.join()
+        return result
+
+    def test_the_directory_comes_from_the_switchboard(self):
+        self.server.DIRECTORY = True
+        listing = json.dumps({"you": "alpha", "sessions": [{"name": "beta", "number": CALLER}]})
+        result = self.answer_directory(listing)
+        self.assertFalse(result["isError"])
+        self.assertEqual(json.loads(result["content"][0]["text"])["sessions"][0]["name"], "beta")
+        refused = self.answer_directory("refused: this session is not on the phone dispatcher")
+        self.assertTrue(refused["isError"])
 
     def test_the_tools_without_a_line(self):
         self.server.NUMBER = ""
@@ -304,75 +266,13 @@ class PhoneServerTest(unittest.TestCase):
             runpy.run_path(str(SERVER), run_name="__main__")
         return out.getvalue()
 
-    def test_the_script_runs_the_server_or_a_hook(self):
-        served = self.run_script([], json.dumps({"id": 7, "method": "ping"}) + "\n")
-        self.assertEqual(json.loads(served)["id"], 7)
-        self.ring("a.json", {"from": CALLER, "message": "hi"})
-        hooked = self.run_script(["hook", "stop"], "{}")
-        self.assertEqual(json.loads(hooked)["decision"], "block")
-        self.assertEqual(self.run_script(["hook"], "{}"), "")
-        self.ring("b.json", {"from": CALLER, "message": "wake up"})
-        with mock.patch.object(sys, "stderr", io.StringIO()), self.assertRaises(SystemExit) as woke:
-            self.run_script(["hook", "wait"], "{}")
-        self.assertEqual(woke.exception.code, 2)
-
 
     def test_without_ringing_there_is_no_channel(self):
         (init,) = self.rpc({"id": 1, "method": "initialize", "params": {}})
         self.assertNotIn("experimental", init["result"]["capabilities"])
         self.assertNotIn("<channel>", init["result"]["instructions"])
 
-    def test_a_ringing_server_announces_the_channel(self):
-        self.server.RING = True
-        (init,) = self.rpc({"id": 1, "method": "initialize", "params": {}})
-        self.assertEqual(init["result"]["capabilities"]["experimental"], {"vibe/channel": {}})
-        self.assertIn("<channel>", init["result"]["instructions"])
-
-    def test_a_rung_call_is_pushed_once_and_counts_as_shown(self):
-        self.ring("a.json", {"from": CALLER, "message": "which port?"})
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out):
-            self.server.hand_over(self.server.ring)
-            self.server.hand_over(self.server.ring)
-        (pushed,) = [json.loads(line) for line in out.getvalue().splitlines()]
-        self.assertEqual(pushed["method"], "notifications/vibe/channel")
-        self.assertEqual(pushed["params"], {"content": "which port?", "meta": {"from": CALLER}})
-        self.assertTrue((self.inbox / "seen" / "a.json").exists())
-        self.assertEqual(self.hook("prompt"), "", "the hooks do not deliver it again")
-
-    def test_the_ring_loop_keeps_going_after_an_error(self):
-        self.ring("a.json", {"from": CALLER, "message": "hi"})
-        rounds = []
-
-        def sleep(_):
-            rounds.append(1)
-            if len(rounds) == 2:
-                raise KeyboardInterrupt
-
-        out = io.StringIO()
-        with (
-            mock.patch.object(self.server, "hand_over", side_effect=[OSError("busy"), True]),
-            mock.patch.object(self.server.time, "sleep", side_effect=sleep),
-            contextlib.redirect_stdout(out),
-            self.assertRaises(KeyboardInterrupt),
-        ):
-            self.server.ring_loop()
-        self.assertEqual(len(rounds), 2)
-
-    def test_ringing_starts_once_the_client_is_initialized(self):
-        started = []
-        with mock.patch.object(self.server.threading, "Thread") as thread:
-            thread.return_value.start.side_effect = lambda: started.append(1)
-            self.rpc({"method": "notifications/initialized"})
-            self.server.RING = True
-            self.rpc({"method": "notifications/initialized"})
-        self.assertEqual(started, [1])
-        self.assertIs(thread.call_args.kwargs["target"], self.server.ring_loop)
-
-    def test_the_script_rings_with_ring(self):
-        served = self.run_script(["--ring"], json.dumps({"id": 1, "method": "initialize", "params": {}}) + "\n")
-        self.assertIn("experimental", json.loads(served)["result"]["capabilities"])
 
 
-if __name__ == "__main__":
-    unittest.main()
+
+

@@ -1,6 +1,6 @@
 // The documentation site's script, site/assets/site.js, in a browser against the built site:
 // the theme toggle, the sidebar on narrow screens, copying a heading's link, the table of
-// contents and the search box.
+// contents, the search box, and the layout of the column and its tables.
 import { test, expect } from "./fixtures.js";
 
 const PAGE = "/guide/network.html";
@@ -256,5 +256,55 @@ test.describe("search", () => {
     fail = false;
     await input.fill("kata ");
     await expect(page.locator("#search-results li[role='option']").first()).toBeVisible();
+  });
+});
+
+test.describe("layout on a wide screen", () => {
+  test.use({ viewport: { width: 2400, height: 1000 } });
+
+  test("the column takes the width, text keeps its measure and tables fill the column", async ({
+    page,
+  }) => {
+    await page.goto("/reference/flags.html");
+    /** @param {string} selector */
+    const width = (selector) =>
+      page
+        .locator(selector)
+        .first()
+        .evaluate((e) => e.getBoundingClientRect().width);
+    const column = await width(".content");
+    expect(column).toBeGreaterThan(1500);
+    expect(await width(".content p")).toBeLessThan(column * 0.6);
+    expect(Math.round(await width(".content table"))).toBe(Math.round(column));
+  });
+});
+
+test.describe("layout on a medium screen", () => {
+  test.use({ viewport: { width: 900, height: 800 } });
+
+  test("a table whose columns cannot keep their minimum scrolls instead of squeezing", async ({
+    page,
+  }) => {
+    await page.goto("/reference/flags.html");
+    await page.locator(".content").evaluate((content) => {
+      /** @param {string} tag */
+      const row = (tag) =>
+        `<tr>${Array.from({ length: 12 }, (_, i) => `<${tag}>cell ${String(i)}</${tag}>`).join("")}</tr>`;
+      content.insertAdjacentHTML(
+        "beforeend",
+        `<div class="table-wrap" id="wide"><table>${row("th")}${row("td")}</table></div>`,
+      );
+    });
+    const wrap = page.locator("#wide");
+    const sizes = await wrap.evaluate((e) => ({ client: e.clientWidth, scroll: e.scrollWidth }));
+    expect(sizes.scroll).toBeGreaterThan(sizes.client);
+    const cell = await wrap
+      .locator("td")
+      .first()
+      .evaluate((e) => ({
+        width: e.getBoundingClientRect().width,
+        font: parseFloat(getComputedStyle(e).fontSize),
+      }));
+    expect(cell.width).toBeGreaterThanOrEqual(cell.font * 5);
   });
 });

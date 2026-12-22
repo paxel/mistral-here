@@ -1,7 +1,7 @@
 # docs toolchain: diagram and document rendering, so a diagram can be written,
 # rendered and then looked at with the Read tool instead of written blind.
 # graphviz lives in the base image. A headless JRE is installed only when the
-# image has no java yet, so `--jvm --docs` reuses GraalVM.
+# image has no java yet, so `--jvm --docs` reuses the jvm toolchain's JDK.
 ARG BASE=mistral_here:base
 FROM ${BASE}
 ARG PLANTUML_VERSION=1.2026.8

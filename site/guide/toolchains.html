@@ -6,7 +6,8 @@
 </p>
 
 <pre><code>mistral_here --rust                        # cargo, clippy, rustfmt, rust-analyzer
-mistral_here --jvm --node                  # GraalVM, Maven, Gradle, kotlinc, jdtls + Node
+mistral_here --jvm --node                  # Temurin JDK 21, Maven, Gradle, kotlinc, jdtls + Node
+mistral_here --jvm --jdk 25                # the same with JDK 25
 mistral_here --dart --android              # Flutter and Dart, Android SDK (implies --jvm)
 mistral_here --python                      # poetry, ruff, mypy, pyright (implies --node and --uv)
 mistral_here --k8s --terraform --cloud ro  # cluster and IaC tooling, read verbs only
@@ -22,7 +23,7 @@ mistral_here config set toolchains '["rust"]' --global   # every project gets ru
     <tr><td><code>node</code> (<code>npm</code>, <code>js</code>)</td><td>Node.js 22, npm, pnpm, yarn, TypeScript, typescript-language-server</td><td><code>~/.npm</code></td></tr>
     <tr><td><code>uv</code></td><td>uv and uvx, also how most MCP servers are launched</td><td><code>~/.cache/uv</code></td></tr>
     <tr><td><code>python</code></td><td>poetry, ruff, mypy, pyright (implies <code>node</code>, <code>uv</code>)</td><td><code>~/.cache/pip</code></td></tr>
-    <tr><td><code>jvm</code></td><td>GraalVM CE 21 (JDK and native-image), Maven, Gradle, kotlinc, jdtls</td><td><code>~/.m2</code>, <code>~/.gradle</code></td></tr>
+    <tr><td><code>jvm</code></td><td>Eclipse Temurin JDK 21, 25 or 27 (<a href="#jdk"><code>jdk</code></a>), Maven, Gradle 9, kotlinc, jdtls</td><td><code>~/.m2</code>, <code>~/.gradle</code></td></tr>
     <tr><td><code>android</code></td><td>Android command line tools and platform-tools, licences accepted (implies <code>jvm</code>)</td><td><code>~/Android/Sdk</code></td></tr>
     <tr><td><code>rust</code></td><td>rustup stable, clippy, rustfmt, rust-analyzer</td><td><code>~/.cargo/{registry,git}</code></td></tr>
     <tr><td><code>go</code></td><td>Go toolchain, gopls</td><td><code>~/go/pkg/mod</code></td></tr>
@@ -47,7 +48,21 @@ mistral_here config set toolchains '["rust"]' --global   # every project gets ru
   Two toolchains imply another, because they cannot work without it: <code>android</code> implies
   <code>jvm</code>, and <code>python</code> implies <code>node</code> and <code>uv</code> (pyright
   is a Node program). <code>docs</code> installs a headless JRE only when the image has no
-  <code>java</code> yet, so <code>--jvm --docs</code> reuses GraalVM.
+  <code>java</code> yet, so <code>--jvm --docs</code> reuses the jvm toolchain's JDK.
+</p>
+
+<h2 id="jdk">The JDK</h2>
+<p>
+  The jvm toolchain installs one Eclipse Temurin JDK: <code>21</code> unless the configuration says
+  <code>jdk = 25</code> or <code>jdk = 27</code>, or the command line <code>--jdk 25</code>. Like
+  every setting, the project overrides the global file and the command line overrides both. Each
+  JDK is a layer of its own (<code>mistral_here:base-u1000-jvm25</code>; 21 keeps
+  <code>…-jvm</code>), so projects on different JDKs do not rebuild each other's images. Every
+  release is pinned with its checksum. Without the jvm toolchain, or <code>android</code> which
+  brings it, <code>jdk</code> is ignored and the start prints a note. A project's own
+  <code>gradlew</code> or <code>mvnw</code> picks its build tool version; the image's
+  <code>gradle</code> is 9.9.3, which runs on all three JDKs.
+  <code>mistral_here build --toolchain jvm --jdk 25</code> builds the layer ahead of a session.
 </p>
 
 <h2>The image chain</h2>

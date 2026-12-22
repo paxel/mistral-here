@@ -139,6 +139,7 @@ fn dry_run(
         } else {
             String::new()
         },
+        phone_name: String::new(),
         proxy: None,
     };
     if cfg.secrets == config::Secrets::Proxy {
@@ -174,6 +175,7 @@ fn run_subcommand(paths: &HostPaths, command: Command) -> Result<()> {
         Command::Build {
             image,
             toolchain,
+            jdk,
             rebuild,
         } => {
             let cfg = load_config(
@@ -181,6 +183,7 @@ fn run_subcommand(paths: &HostPaths, command: Command) -> Result<()> {
                 ConfigFile {
                     image,
                     toolchains: toolchain,
+                    jdk,
                     ..Default::default()
                 },
             )?;
@@ -200,6 +203,7 @@ fn run_subcommand(paths: &HostPaths, command: Command) -> Result<()> {
                 paths,
                 ConfigFile {
                     toolchains: tc.names(),
+                    jdk: tc.jdk,
                     ..Default::default()
                 },
             )?;

@@ -1,34 +1,43 @@
-# jvm toolchain: GraalVM CE 21 (JDK + native-image), Maven, Gradle, Kotlin,
-# and the Eclipse JDT language server.
+# jvm toolchain: Eclipse Temurin JDK (21, 25 or 27, picked by `jdk` in the
+# config), Maven, Gradle, Kotlin, and the Eclipse JDT language server.
 #
 # Every download is retried and written to a file before it is unpacked: a
 # retried pipe would hand tar a restarted stream, and one DNS blip must not
 # throw away the rest of a long build.
 ARG BASE=mistral_here:base
 FROM ${BASE}
-# GraalVM CE stopped publishing jdk-21.0.x tags after 21.0.2 (newer CE builds
-# use graal-25.x naming); this is the last one at this URL pattern.
-ARG GRAALVM_VERSION=21.0.2
+# The JDK major; mistral_here passes it and makes each major a layer of its own.
+ARG JDK=21
 ARG MAVEN_VERSION=3.9.16
-# Gradle 9 is a major step with removed deprecations. Projects use their own
-# wrapper anyway, so this stays on 8.x until someone needs otherwise.
-ARG GRADLE_VERSION=8.14
+# Gradle 9.8 is the first that runs on JDK 27 (9.1 on 25). Projects use their
+# own wrapper anyway; this one is for the bare `gradle` command.
+ARG GRADLE_VERSION=9.9.3
 ARG KOTLIN_VERSION=2.4.20
 # ARG, not ENV: build scaffolding has no business in the runtime environment.
 ARG MH_CURL="curl -fsSL --proto =https --tlsv1.2 --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 20"
 
+# One pinned Temurin release per major and architecture, each checked against
+# the sha256 Adoptium publishes beside it. A patch update is a change here.
 RUN arch="$(dpkg --print-architecture)"; \
-    case "$arch" in amd64) ga=x64 ;; arm64) ga=aarch64 ;; *) echo "unsupported arch $arch"; exit 1 ;; esac; \
-    mkdir -p /opt/graalvm \
- && ${MH_CURL} -o /tmp/graalvm.tar.gz \
-      "https://github.com/graalvm/graalvm-ce-builds/releases/download/jdk-${GRAALVM_VERSION}/graalvm-community-jdk-${GRAALVM_VERSION}_linux-${ga}_bin.tar.gz" \
- && tar -xzf /tmp/graalvm.tar.gz -C /opt/graalvm --strip-components=1 \
- && rm /tmp/graalvm.tar.gz \
- && /opt/graalvm/bin/java -version \
- && /opt/graalvm/bin/native-image --version
-ENV JAVA_HOME=/opt/graalvm \
-    GRAALVM_HOME=/opt/graalvm \
-    PATH="/opt/graalvm/bin:${PATH}"
+    case "${JDK}-${arch}" in \
+      21-amd64) rel=21.0.13.1+2; ta=x64; sum=bb8a93f9ae6e7a693b2b721e85dbeff26ae1a77447985a8d7afcdd9c7cf6222e ;; \
+      21-arm64) rel=21.0.13.1+2; ta=aarch64; sum=8c72816a6b308842d5ed1f13e5826b69c567da4784f7238d7e800efa71fe54b1 ;; \
+      25-amd64) rel=25.0.5.1+2; ta=x64; sum=760f91b22c3efc9bd1b64ff950598231be82928cc807e30691a0e7a2995a62c0 ;; \
+      25-arm64) rel=25.0.5.1+2; ta=aarch64; sum=c37879e0d08eeb1baa69fcbb7758cd455b7b1c0ceab1e2a136ccb1713c530984 ;; \
+      27-amd64) rel=27.0.1.1+4; ta=x64; sum=005e57ee860978acfeeff1be2b30f770664fe2b941e9b803c61c76992086d107 ;; \
+      27-arm64) rel=27.0.1.1+4; ta=aarch64; sum=fc6986815165fc9506eb6a01ace00942f5c91c993102355ab01cea3e2de9736d ;; \
+      *) echo "unsupported JDK ${JDK} on ${arch}"; exit 1 ;; \
+    esac; \
+    file="OpenJDK${JDK}U-jdk_${ta}_linux_hotspot_$(echo "${rel}" | tr + _).tar.gz"; \
+    mkdir -p /opt/jdk \
+ && ${MH_CURL} -o /tmp/jdk.tar.gz \
+      "https://github.com/adoptium/temurin${JDK}-binaries/releases/download/jdk-$(echo "${rel}" | sed 's/+/%2B/')/${file}" \
+ && echo "${sum}  /tmp/jdk.tar.gz" | sha256sum -c - \
+ && tar -xzf /tmp/jdk.tar.gz -C /opt/jdk --strip-components=1 \
+ && rm /tmp/jdk.tar.gz \
+ && /opt/jdk/bin/java -version
+ENV JAVA_HOME=/opt/jdk \
+    PATH="/opt/jdk/bin:${PATH}"
 
 # Company CA (ADR 0009): the base layer merged it into the system bundle; the
 # JDK keeps a store of its own, so Maven and Gradle need it there as well.

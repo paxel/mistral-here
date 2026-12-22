@@ -22,9 +22,8 @@ pub struct Cache {
     pub subdirs: &'static [&'static str],
 }
 
-/// A language server declaration: the binary the toolchain image puts on PATH.
-/// Vibe picks language servers up itself; the entry records what the
-/// toolchain ships.
+/// A language server declaration, handed to Mistral Vibe through the bundled
+/// plugin so the LSP tool works without the user installing anything.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Lsp {
     pub name: &'static str,
@@ -157,13 +156,7 @@ const DOCKER: &str = include_str!("../images/toolchains/docker.dockerfile");
 const TWG: &str = include_str!("../images/toolchains/twg.dockerfile");
 
 /// Hosts every session needs, independent of the enabled toolchains.
-pub const BASE_DOMAINS: &[&str] = &[
-    "api.mistral.ai",
-    "chat.mistral.ai",
-    "auth.mistral.ai",
-    "console.mistral.ai",
-    "mistral.ai",
-];
+pub const BASE_DOMAINS: &[&str] = &["api.mistral.ai", "statsig.mistral.com", "mistral.ai"];
 
 /// The shipped registry.
 pub const TOOLCHAINS: &[Toolchain] = &[
@@ -271,7 +264,7 @@ pub const TOOLCHAINS: &[Toolchain] = &[
     Toolchain {
         name: "jvm",
         aliases: &[],
-        description: "GraalVM CE 21, Maven, Gradle, kotlinc, jdtls",
+        description: "Temurin JDK 21, 25 or 27 (`jdk`), Maven, Gradle, kotlinc, jdtls",
         order: 30,
         implies: &[],
         dockerfile: JVM,

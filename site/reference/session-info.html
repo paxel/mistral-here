@@ -7,13 +7,14 @@
 
 <h2><code>MISTRAL_HERE_SESSION_INFO</code></h2>
 <p>Exported inside the container:</p>
-<pre><code>{"tool":"mistral_here","version":"0.9.1","session_id":"20260919-095014-8865",
+<pre><code>{"tool":"mistral_here","version":"1.0.1","session_id":"20260919-095014-8865",
  "image":"mistral_here:base-u1000-vibe","toolchains":[],"mcp":[],
  "git_mode":"ro","cloud_mode":"none","net_mode":"full","yolo":false,"user":"ni",
  "cwd_host":"/home/you/src/foo","cwd":"/home/ni/src/foo",
  "mounts":[{"host":"/home/you/src/foo","container":"/home/ni/src/foo","mode":"rw"},
            {"host":"/home/you/src/foo/.git","container":"/home/ni/src/foo/.git","mode":"ro"}],
- "net_capture":true,"ssh":false,"gh":false,"phone":"","secrets":"env"}</code></pre>
+ "net_capture":true,"ssh":false,"gh":false,"phone":"","phone_dispatcher":false,
+ "secrets":"env"}</code></pre>
 
 <h2>The appended system prompt</h2>
 <p>
@@ -46,7 +47,7 @@
   <li><strong>MCP</strong>: the granted servers, when there are any.</li>
   <li><strong>Network</strong>: under <code>allowlist</code>, to report a refused host rather than look for another route; when recording, that traffic is recorded.</li>
   <li><strong>Secrets</strong>: under <code>proxy</code>, that the tokens are placeholders and must not be read or routed around.</li>
-  <li><strong>Phone</strong>: the session's number and the rules for calls; see <a href="../guide/phone.html">Phone line</a>.</li>
+  <li><strong>Phone</strong>: that the session has a line, to read its number from <code>phone_number</code> every time, and the rules for calls, which come from you by proxy; see <a href="../guide/phone.html">Phone line</a>.</li>
   <li><strong>Docker toolchain</strong>: what nested containers can reach and what is relaxed for them.</li>
 </ul>
 <p>The text lives in <code>src/session.rs</code> (<code>SessionInfo::system_prompt</code>).</p>

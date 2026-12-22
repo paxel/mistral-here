@@ -1,6 +1,6 @@
 [package]
 name = "mistral-here"
-version = "0.9.1"
+version = "1.0.1"
 edition = "2024"
 description = "Run Mistral Vibe inside a project-scoped Docker sandbox with enforced git modes and network capture"
 license = "MIT"

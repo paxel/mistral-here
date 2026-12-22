@@ -50,7 +50,12 @@ mistral_yolo --git full --i-know           # yolo with full needs an explicit op
 
 <h2>Credentials in full mode</h2>
 <ul>
-  <li><code>--ssh</code> forwards the host's ssh agent.</li>
+  <li>
+    <code>--ssh</code> forwards the host's ssh agent. At the start it asks the agent with
+    <code>ssh-add -l</code>: an agent that holds no key is forwarded with a warning, because git
+    over ssh fails until you add one with <code>ssh-add</code> on the host; an agent that does not
+    answer is not forwarded.
+  </li>
   <li>
     <code>--gh</code> hands the host's <code>gh auth token</code> to the container as
     <code>GH_TOKEN</code>, through a per-run <code>0600</code> env-file, never on the command line.
