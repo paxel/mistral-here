@@ -530,7 +530,6 @@ const BOOL_FLAGS: &[&str] = &[
     "--ssh",
     "--gh",
     "--phone",
-    "--phone-dispatcher",
     "--net-log",
     "--no-net-log",
     "--rebuild",
@@ -578,6 +577,11 @@ pub fn split_args<I: IntoIterator<Item = String>>(args: I) -> Split {
             if let Some(v) = it.next() {
                 out.tool.push(v);
             }
+            continue;
+        }
+        if EQUALS_FLAGS.contains(&a.as_str()) {
+            // Optional value, only ever with `=`: a bare flag takes no argument.
+            out.tool.push(a);
             continue;
         }
         if let Some((k, _)) = a.split_once('=')

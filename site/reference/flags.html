@@ -8,7 +8,7 @@
 
 <pre><code>mistral_here [mistral_here flags] [vibe arguments...]
 mistral_here [mistral_here flags] -- [vibe arguments...]
-mistral_yolo ...                                  # the same, with permission prompts skipped
+claude_yolo ...                                  # the same, with permission prompts skipped
 mistral_here init|build|update|config|net|toolchains|volumes|completions|uninstall</code></pre>
 
 <h2>Session flags</h2>
@@ -30,11 +30,11 @@ mistral_here init|build|update|config|net|toolchains|volumes|completions|uninsta
       <td>Enable a <a href="../guide/toolchains.html">toolchain</a> (aliases included); any combination.</td>
     </tr>
     <tr><td><code>--toolchain NAME</code>, <code>-t NAME</code></td><td>The same by name. Repeatable.</td></tr>
+    <tr><td><code>--jdk 21|25|27</code></td><td>The <a href="../guide/toolchains.html#jdk">JDK</a> of the jvm toolchain. Default <code>21</code>; ignored with a note when jvm is off.</td></tr>
     <tr><td><code>--image NAME</code></td><td>Run a local image of your own instead of the toolchain chain; it must have <code>vibe</code> in <code>PATH</code>.</td></tr>
     <tr><td><code>--git ro|commit|full</code></td><td><a href="../guide/git-modes.html">Git mode</a>. Default <code>ro</code>.</td></tr>
     <tr><td><code>--ssh</code>, <code>--gh</code></td><td>Forward the ssh agent; pass the host's <code>gh auth token</code> as <code>GH_TOKEN</code>. <code>full</code> git mode only.</td></tr>
     <tr><td><code>--phone</code></td><td>Give this session a <a href="../guide/phone.html">phone line</a> to other sessions. Off by default.</td></tr>
-    <tr><td><code>--phone-channels</code></td><td>The phone line, and calls <a href="../guide/phone.html#ringing">ring</a>: starts Mistral Vibe with its dangerous <code>--dangerously-load-development-channels server:phone</code>, which shows Mistral Vibe's warning. Implies <code>--phone</code>.</td></tr>
     <tr><td><code>--cloud none|ro|full</code></td><td><a href="../guide/cloud-modes.html">Cloud mode</a>. Default <code>none</code>.</td></tr>
     <tr><td><code>--net full|allowlist</code></td><td><a href="../guide/network.html">Network mode</a>. Default <code>full</code>.</td></tr>
     <tr><td><code>--net-allow HOST</code></td><td>One more allowed host under <code>allowlist</code>. Repeatable.</td></tr>
@@ -49,8 +49,8 @@ mistral_here init|build|update|config|net|toolchains|volumes|completions|uninsta
     <tr><td><code>--docker-arg ARG</code></td><td>A raw <code>docker run</code> argument. Repeatable.</td></tr>
     <tr><td><code>--rebuild</code>, <code>--no-build</code></td><td>Rebuild the image chain now; fail instead of building.</td></tr>
     <tr><td><code>--save</code>, <code>--save-global</code></td><td>Write the given flags into the project or the global configuration.</td></tr>
-    <tr><td><code>--i-know</code></td><td>Required for <code>mistral_yolo</code> together with <code>full</code> git or cloud mode.</td></tr>
-    <tr><td><code>--yolo</code></td><td>What <code>mistral_yolo</code> does: skip Mistral's permission prompts.</td></tr>
+    <tr><td><code>--i-know</code></td><td>Required for <code>claude_yolo</code> together with <code>full</code> git or cloud mode.</td></tr>
+    <tr><td><code>--yolo</code></td><td>What <code>claude_yolo</code> does: skip Mistral's permission prompts.</td></tr>
     <tr><td><code>--dry-run</code></td><td>Print the <code>docker run</code> command instead of running it.</td></tr>
   </tbody>
 </table>
@@ -104,7 +104,7 @@ mistral_here net prune [--days N]</code></pre>
 </p>
 
 <h3><code>completions</code></h3>
-<pre><code>mistral_here completions fish|bash|zsh [--bin mistral_here|mistral_yolo]</code></pre>
+<pre><code>mistral_here completions fish|bash|zsh [--bin mistral_here|claude_yolo]</code></pre>
 <p>Prints shell completions; <code>init</code> installs the fish ones.</p>
 
 <h3><code>uninstall</code></h3>

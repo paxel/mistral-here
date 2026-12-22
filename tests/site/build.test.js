@@ -320,7 +320,10 @@ void test("a release tag points the changelog links, footer and prose, at that t
     /href="https:\/\/github\.com\/paxel\/mistral-here\/blob\/v2\.7\.0\/CHANGELOG\.md">Changelog<\/a>/,
   );
   assert.doesNotMatch(html, /blob\/summer\/CHANGELOG\.md/);
-  assert.equal(changelogUrl(null), "https://github.com/paxel/mistral-here/blob/summer/CHANGELOG.md");
+  assert.equal(
+    changelogUrl(null),
+    "https://github.com/paxel/mistral-here/blob/summer/CHANGELOG.md",
+  );
   const prose = renderPage(
     {
       title: "Deploy",
