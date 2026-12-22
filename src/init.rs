@@ -116,6 +116,8 @@ fn setup_token(paths: &HostPaths, args: &InitArgs) -> Result<()> {
         let mut s = String::new();
         io::stdin().read_to_string(&mut s)?;
         s.trim().to_string()
+    } else if let Some(t) = env_api_key() {
+        t
     } else {
         obtain_token_interactively()?
     };
@@ -135,21 +137,30 @@ fn token_file_valid(path: &Path) -> bool {
         .is_some()
 }
 
-/// Runs `vibe --setup` with the terminal attached, then asks for the API key
-/// it printed (the flow is interactive; its output is not scraped).
+/// A `MISTRAL_API_KEY` already in the environment counts as the token and
+/// skips the browser flow entirely.
+fn env_api_key() -> Option<String> {
+    std::env::var("MISTRAL_API_KEY")
+        .ok()
+        .and_then(|t| extract_token(&t))
+}
+
+/// Runs `vibe --setup` with the terminal attached, then asks for an API key.
+/// The browser sign-in does not print a key (it is stored locally, not
+/// shown), so the user pastes one from the Mistral console instead.
 fn obtain_token_interactively() -> Result<String> {
-    println!("running `vibe --setup` (opens a browser; needs a Mistral API key)...");
+    println!("running `vibe --setup` (browser sign-in)...");
     let status = Command::new("vibe")
         .arg("--setup")
         .stdin(Stdio::inherit())
         .stdout(Stdio::inherit())
         .stderr(Stdio::inherit())
         .status()
-        .context("running `vibe setup-token` (is vibe installed on the host?)")?;
+        .context("running `vibe --setup` (is vibe installed on the host?)")?;
     if !status.success() {
         eprintln!("vibe --setup exited with {status}; you can still paste an API key");
     }
-    print!("paste the MISTRAL_API_KEY printed above: ");
+    print!("paste a MISTRAL_API_KEY from https://console.mistral.ai/api-keys: ");
     io::stdout().flush()?;
     let mut line = String::new();
     io::stdin().lock().read_line(&mut line)?;

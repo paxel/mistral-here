@@ -8,8 +8,11 @@
 <h2>1. Initialise once</h2>
 <pre><code>mistral_here init</code></pre>
 <p>
-  This writes <code>~/.config/mistral_here/config.toml</code> with comments, gets a Mistral token with
-  <code>vibe setup-token</code> and seeds the container home from your <code>~/.vibe</code>.
+  This writes <code>~/.config/mistral_here/config.toml</code> with comments, gets a Mistral token and
+  seeds the container home from your <code>~/.vibe</code>.
+  The token is a <code>MISTRAL_API_KEY</code>: taken from the environment when set, otherwise
+  <code>init</code> runs <code>vibe --setup</code> (browser sign-in, which prints no key) and then asks
+  you to paste a key from <a href="https://console.mistral.ai/api-keys">console.mistral.ai</a>.
   Run it once per machine.
 </p>
 
