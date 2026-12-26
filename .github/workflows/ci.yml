@@ -27,15 +27,15 @@ jobs:
   # osv-scanner decided by gates' osv_gate.py. What is accepted stands in osv-scanner.toml
   # beside each lockfile.
   vulns:
-    uses: paxel/gates/.github/workflows/vulns.yml@5933c5f4ec6466db19d5531f8fc34b34dbab698e # v1.6.1
+    uses: paxel/gates/.github/workflows/vulns.yml@88697f427610f1c7c74d8842666aec8960d4f3fe # v1.8.0
 
   rust:
-    uses: paxel/gates/.github/workflows/rust.yml@5933c5f4ec6466db19d5531f8fc34b34dbab698e # v1.6.1
+    uses: paxel/gates/.github/workflows/rust.yml@88697f427610f1c7c74d8842666aec8960d4f3fe # v1.8.0
 
   # The documentation site is plain JavaScript, type-checked by tsc (checkJs). The part is named
   # site: the gate's tests are the site tests, which measure the site build in scripts/.
   ts:
-    uses: paxel/gates/.github/workflows/ts.yml@5933c5f4ec6466db19d5531f8fc34b34dbab698e # v1.6.1
+    uses: paxel/gates/.github/workflows/ts.yml@88697f427610f1c7c74d8842666aec8960d4f3fe # v1.8.0
     with:
       packages: site .
 
@@ -67,7 +67,7 @@ jobs:
           path: coverage/ui.lcov
           if-no-files-found: error
       - name: The ui part holds its floor
-        uses: paxel/gates/actions/ratchet@5933c5f4ec6466db19d5531f8fc34b34dbab698e # v1.6.1
+        uses: paxel/gates/actions/ratchet@88697f427610f1c7c74d8842666aec8960d4f3fe # v1.8.0
         with:
           parts: ui
       - name: Upload Playwright report on failure
@@ -105,7 +105,7 @@ jobs:
           path: coverage/phone.xml
           if-no-files-found: error
       - name: The phone part holds its floor
-        uses: paxel/gates/actions/ratchet@5933c5f4ec6466db19d5531f8fc34b34dbab698e # v1.6.1
+        uses: paxel/gates/actions/ratchet@88697f427610f1c7c74d8842666aec8960d4f3fe # v1.8.0
         with:
           parts: phone
 
@@ -130,6 +130,7 @@ jobs:
   # coverage/ui.lcov and coverage/phone.xml from their artifacts (sonar-project.properties).
   sonar:
     needs: [rust, ts, ui, phone]
-    uses: paxel/gates/.github/workflows/sonar.yml@5933c5f4ec6466db19d5531f8fc34b34dbab698e # v1.6.1
-    secrets:
-      sonar-token: ${{ secrets.SQ_TOKEN }}
+    uses: paxel/gates/.github/workflows/sonar.yml@88697f427610f1c7c74d8842666aec8960d4f3fe # v1.8.0
+    permissions:
+      contents: read
+      id-token: write
